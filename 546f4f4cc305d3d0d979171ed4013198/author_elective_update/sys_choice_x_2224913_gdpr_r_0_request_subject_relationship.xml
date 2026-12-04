@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_choice action="INSERT_OR_UPDATE" field="subject_relationship" table="x_2224913_gdpr_r_0_request" version="3">
+        <sys_choice_set action="INSERT_OR_UPDATE">
+            <element>subject_relationship</element>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sys_class_name>sys_choice_set</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>subject_relationship</sys_name>
+            <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+            <sys_update_name>sys_choice_x_2224913_gdpr_r_0_request_subject_relationship</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+        </sys_choice_set>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>subject_relationship</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Myself (data subject)</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>1</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <value>self</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>subject_relationship</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Current employee</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>2</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <value>employee</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>subject_relationship</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Former employee</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>3</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <value>former_employee</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>subject_relationship</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Customer</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>4</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <value>customer</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>subject_relationship</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Job candidate</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>5</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <value>candidate</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>subject_relationship</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Legal representative</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>6</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <value>legal_representative</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>subject_relationship</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Other</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>7</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <value>other</value>
+        </sys_choice>
+    </sys_choice>
+</record_update>

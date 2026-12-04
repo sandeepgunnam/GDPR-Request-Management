@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_app_info">
+    <sys_app_info action="INSERT_OR_UPDATE">
+        <properties>{"generated_using_ba":"true"}</properties>
+        <sys_class_name>sys_app_info</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 17:41:56</sys_created_on>
+        <sys_id>659193c4c345d3d0d979171ed401312f</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_app_info_659193c4c345d3d0d979171ed401312f</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-04 17:41:56</sys_updated_on>
+    </sys_app_info>
+</record_update>

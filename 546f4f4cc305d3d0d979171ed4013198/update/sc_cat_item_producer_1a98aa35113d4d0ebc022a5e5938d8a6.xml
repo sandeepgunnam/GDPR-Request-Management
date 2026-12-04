@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sc_cat_item_producer">
+    <sc_cat_item_producer action="INSERT_OR_UPDATE">
+        <access_type>restricted</access_type>
+        <active>true</active>
+        <allow_edit>false</allow_edit>
+        <availability>on_both</availability>
+        <billable>false</billable>
+        <can_cancel>true</can_cancel>
+        <category display_value="Privacy and Data Protection">1a2f30962e3a4cac829444a01220ad4f</category>
+        <cc_render_type>system</cc_render_type>
+        <checked_out/>
+        <cost>0</cost>
+        <custom_cart/>
+        <delivery_plan/>
+        <delivery_plan_script/>
+        <delivery_time>1970-01-03 00:00:00</delivery_time>
+        <description><![CDATA[Use this form to exercise your rights under the General Data Protection Regulation. The privacy team acknowledges every request and responds within the statutory one month period.]]></description>
+        <display_price_property>non_zero</display_price_property>
+        <entitlement_script/>
+        <flow_designer_flow/>
+        <fulfillment_automation_level>unspecified</fulfillment_automation_level>
+        <group/>
+        <hide_sp>false</hide_sp>
+        <icon/>
+        <ignore_price>false</ignore_price>
+        <image/>
+        <legacy>false</legacy>
+        <location/>
+        <make_item_non_conversational>false</make_item_non_conversational>
+        <mandatory_attachment>false</mandatory_attachment>
+        <meta>gdpr,privacy,data subject,dsar,erasure</meta>
+        <mobile_hide_price>false</mobile_hide_price>
+        <mobile_picture/>
+        <mobile_picture_type>use_desktop_picture</mobile_picture_type>
+        <model/>
+        <name>GDPR Request</name>
+        <no_attachment_v2>false</no_attachment_v2>
+        <no_cart>false</no_cart>
+        <no_cart_v2>false</no_cart_v2>
+        <no_delivery_time_v2>false</no_delivery_time_v2>
+        <no_order>false</no_order>
+        <no_order_now>false</no_order_now>
+        <no_proceed_checkout>false</no_proceed_checkout>
+        <no_quantity>false</no_quantity>
+        <no_quantity_v2>false</no_quantity_v2>
+        <no_save_as_draft>false</no_save_as_draft>
+        <no_search>false</no_search>
+        <no_wishlist_v2>false</no_wishlist_v2>
+        <omit_price>false</omit_price>
+        <order>0</order>
+        <ordered_item_link/>
+        <owner/>
+        <picture/>
+        <post_insert_script><![CDATA[/**
+* This script is executed after the record is generated. 
+* `current` Is the GlideRecord produced by Record Producer. Use `current.update()` to update the record
+* To access the variables, use `producer.var1` where var1 is the name of the variable
+* To access the Record Producer use `cat_item`
+*/]]></post_insert_script>
+        <preview>JavaScript: popupOpenStandard("com.glideapp.servicecatalog_cat_item_view.do?v=1&amp;sysparm_id=1a98aa35113d4d0ebc022a5e5938d8a6&amp;sysparm_preview=true", "summary");</preview>
+        <price>0</price>
+        <published_ref/>
+        <recurring_frequency/>
+        <redirect_url>generated_record</redirect_url>
+        <request_method/>
+        <roles/>
+        <save_options/>
+        <save_script><![CDATA[/**
+* This script is executed at every step save in Catalog Builder. 
+* This script is executed before `Script` is executed.
+* `current` Is the GlideRecord produced by Record Producer. 
+* To access the variables, use `producer.var1` where var1 is the name of the variable
+* To access the Record Producer use `cat_item`
+*/]]></save_script>
+        <sc_catalogs>e0d08b13c3330100c8b837659bba8fb4</sc_catalogs>
+        <sc_ic_item_staging/>
+        <sc_ic_version/>
+        <sc_template/>
+        <script><![CDATA[/**
+ * Record producer pre-insert script for the "GDPR Request" producer.
+ *
+ * Variables mapped with mapToField (requestor name/email, request type, relationship,
+ * country, preferred contact, comments) are applied by the platform. This script only
+ * fills in the derived values that cannot come straight from the form.
+ *
+ * Never call current.insert()/current.update() here.
+ */
+;(function executeProducerScript(current, producer) {
+    var REGULATORY_DAYS = 30
+
+    var requestType = producer.gdpr_request_type ? producer.gdpr_request_type.toString() : ''
+    var requestorName = producer.gdpr_requestor_name ? producer.gdpr_requestor_name.toString() : ''
+    var requestorEmail = producer.gdpr_requestor_email ? producer.gdpr_requestor_email.toString() : ''
+    var relationship = producer.gdpr_subject_relationship ? producer.gdpr_subject_relationship.toString() : ''
+    var country = producer.gdpr_residency_country ? producer.gdpr_residency_country.toString() : ''
+    var contactMethod = producer.gdpr_preferred_contact ? producer.gdpr_preferred_contact.toString() : ''
+    var comments = producer.gdpr_additional_comments ? producer.gdpr_additional_comments.toString() : ''
+    var idAttached = producer.gdpr_identity_attached == 'true' || producer.gdpr_identity_attached === true
+
+    var typeLabels = {
+        access: 'Right of access',
+        rectification: 'Rectification of data',
+        erasure: 'Erasure (right to be forgotten)',
+        restriction: 'Restriction of processing',
+        portability: 'Data portability',
+        objection: 'Objection to processing',
+        automated_decision: 'Review of automated decision',
+    }
+    var typeLabel = typeLabels[requestType] || 'GDPR request'
+
+    // Intake metadata
+    current.source = 'catalog'
+    current.identity_verified = false
+    current.opened_by = gs.getUserID()
+    current.triaged = false
+    current.tasks_created = 0
+
+    // Readable summary on the task header
+    current.short_description = typeLabel + ' - ' + (requestorName || gs.getUserDisplayName())
+
+    var details = []
+    details.push('Request type: ' + typeLabel)
+    details.push('Requestor: ' + requestorName)
+    details.push('Requestor email: ' + requestorEmail)
+    if (relationship) {
+        details.push('Relationship to data subject: ' + relationship)
+    }
+    if (country) {
+        details.push('Country of residence: ' + country)
+    }
+    if (contactMethod) {
+        details.push('Preferred contact method: ' + contactMethod)
+    }
+    details.push('Proof of identity attached: ' + (idAttached ? 'Yes' : 'No'))
+    if (comments) {
+        details.push('')
+        details.push('Additional comments:')
+        details.push(comments)
+    }
+    current.description = details.join('\n')
+
+    // Statutory response clock: one month from submission
+    var due = new GlideDateTime()
+    due.addDaysLocalTime(REGULATORY_DAYS)
+    current.regulatory_due_date = due.getDate().getValue()
+    current.due_date = due
+
+    // Erasure and objection requests carry more risk, so they come in a notch higher
+    if (requestType == 'erasure' || requestType == 'objection') {
+        current.impact = 2
+        current.urgency = 2
+    } else {
+        current.impact = 3
+        current.urgency = 3
+    }
+})(current, producer)
+]]></script>
+        <secondary_owners/>
+        <short_description>Submit a GDPR data subject request (access, rectification, erasure and more)</short_description>
+        <show_variable_help_on_load>false</show_variable_help_on_load>
+        <start_closed>false</start_closed>
+        <state/>
+        <sys_class_name>sc_cat_item_producer</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 17:41:46</sys_created_on>
+        <sys_id>1a98aa35113d4d0ebc022a5e5938d8a6</sys_id>
+        <sys_mod_count>3</sys_mod_count>
+        <sys_name>GDPR Request</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sc_cat_item_producer_1a98aa35113d4d0ebc022a5e5938d8a6</sys_update_name>
+        <sys_updated_by>system</sys_updated_by>
+        <sys_updated_on>2026-12-04 17:56:40</sys_updated_on>
+        <table_name>x_2224913_gdpr_r_0_request</table_name>
+        <taxonomy_topic/>
+        <template/>
+        <template_manager_roles/>
+        <type>item</type>
+        <use_sc_layout>true</use_sc_layout>
+        <vendor/>
+        <version>4</version>
+        <view/>
+        <visible_bundle>true</visible_bundle>
+        <visible_guide>true</visible_guide>
+        <visible_standalone>true</visible_standalone>
+        <workflow/>
+    </sc_cat_item_producer>
+    <sys_translated_text action="delete_multiple" query="documentkey=1a98aa35113d4d0ebc022a5e5938d8a6"/>
+    <fx_price action="delete_multiple" query="id=1a98aa35113d4d0ebc022a5e5938d8a6"/>
+    <fx_price action="INSERT_OR_UPDATE">
+        <amount>0</amount>
+        <currency display_value="USD">USD</currency>
+        <field>price</field>
+        <id>1a98aa35113d4d0ebc022a5e5938d8a6</id>
+        <parent/>
+        <reference_amount>0</reference_amount>
+        <reference_currency display_value="USD">USD</reference_currency>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 17:41:46</sys_created_on>
+        <sys_id>0381db84c345d3d0d979171ed40131b9</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-04 17:41:46</sys_updated_on>
+        <table>sc_cat_item_producer</table>
+        <type>calculated</type>
+    </fx_price>
+</record_update>

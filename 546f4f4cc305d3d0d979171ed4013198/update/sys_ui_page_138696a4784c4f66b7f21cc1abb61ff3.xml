@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ui_page">
+    <sys_ui_page action="INSERT_OR_UPDATE">
+        <category>general</category>
+        <client_script><![CDATA[var GDPR_TRIAGE_AJAX = 'x_2224913_gdpr_r_0.GdprTriageAjax';
+
+function gdprTriageEscape(value) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(value == null ? '' : value));
+    return div.innerHTML;
+}
+
+function gdprTriageShowMessage(message) {
+    var box = document.getElementById('gdpr_triage_message');
+    if (!box) {
+        return;
+    }
+    box.innerHTML = gdprTriageEscape(message);
+    box.style.display = message ? 'block' : 'none';
+}
+
+function gdprTriageGetRequestId() {
+    var el = document.getElementById('gdpr_triage_request_id');
+    var value = el && el.value ? el.value : '';
+    if (!value || value === 'null' || value.indexOf('$') === 0) {
+        value = '';
+        try {
+            var dialog = (typeof GlideModal != 'undefined' && GlideModal.get) ? GlideModal.get() : null;
+            if (dialog && dialog.getPreference) {
+                value = dialog.getPreference('sysparm_gdpr_request_id') || '';
+            }
+        } catch (e) {
+            value = '';
+        }
+    }
+    return value;
+}
+
+function gdprTriageLoadGroups() {
+    var container = document.getElementById('gdpr_triage_groups');
+    if (!container) {
+        return;
+    }
+    var ga = new GlideAjax(GDPR_TRIAGE_AJAX);
+    ga.addParam('sysparm_name', 'getAssignmentGroups');
+    ga.getXMLAnswer(function (answer) {
+        var groups = [];
+        try {
+            groups = JSON.parse(answer) || [];
+        } catch (e) {
+            groups = [];
+        }
+        if (!groups.length) {
+            container.innerHTML = 'No active assignment groups were found.';
+            return;
+        }
+        var markup = '';
+        for (var i = 0; i < groups.length; i++) {
+            var name = gdprTriageEscape(groups[i].name);
+            markup += '<label class="gdpr-triage-group-row" data-group-name="' + name.toLowerCase() + '"' +
+                ' style="display: block; font-weight: normal; margin: 3px 0; cursor: pointer;">' +
+                '<input type="checkbox" class="gdpr-triage-group" value="' + groups[i].sys_id + '" style="margin-right: 6px;" />' +
+                name + '</label>';
+        }
+        container.innerHTML = markup;
+    });
+}
+
+function gdprTriageFilterGroups() {
+    var input = document.getElementById('gdpr_triage_filter');
+    var term = input && input.value ? input.value.toLowerCase() : '';
+    var rows = document.getElementsByClassName('gdpr-triage-group-row');
+    for (var i = 0; i < rows.length; i++) {
+        var name = rows[i].getAttribute('data-group-name') || '';
+        rows[i].style.display = (!term || name.indexOf(term) >= 0) ? 'block' : 'none';
+    }
+}
+
+function gdprTriageSelectedGroups() {
+    var selected = [];
+    var boxes = document.getElementsByClassName('gdpr-triage-group');
+    for (var i = 0; i < boxes.length; i++) {
+        if (boxes[i].checked) {
+            selected.push(boxes[i].value);
+        }
+    }
+    return selected;
+}
+
+function gdprTriageCreateTasks() {
+    var groups = gdprTriageSelectedGroups();
+    if (!groups.length) {
+        gdprTriageShowMessage('Select at least one assignment group.');
+        return;
+    }
+    var requestId = gdprTriageGetRequestId();
+    if (!requestId) {
+        gdprTriageShowMessage('The GDPR Request could not be identified. Close the dialog and try again.');
+        return;
+    }
+    var commentsField = document.getElementById('gdpr_triage_comments');
+    var comments = commentsField && commentsField.value ? commentsField.value : '';
+    var submit = document.getElementById('gdpr_triage_submit');
+    if (submit) {
+        submit.disabled = true;
+    }
+    gdprTriageShowMessage('');
+
+    var ga = new GlideAjax(GDPR_TRIAGE_AJAX);
+    ga.addParam('sysparm_name', 'createTriageTasks');
+    ga.addParam('sysparm_gdpr_request_id', requestId);
+    ga.addParam('sysparm_group_ids', groups.join(','));
+    ga.addParam('sysparm_comments', comments);
+    ga.getXMLAnswer(function (answer) {
+        var result = {};
+        try {
+            result = JSON.parse(answer) || {};
+        } catch (e) {
+            result = {};
+        }
+        if (!result.success) {
+            if (submit) {
+                submit.disabled = false;
+            }
+            gdprTriageShowMessage(result.message || 'Unable to create GDPR Tasks.');
+            return;
+        }
+        gdprTriageCancel();
+        window.location.reload();
+    });
+}
+
+function gdprTriageCancel() {
+    try {
+        if (typeof GlideModal != 'undefined' && GlideModal.get && GlideModal.get()) {
+            GlideModal.get().destroy();
+            return;
+        }
+    } catch (e) {
+        // fall through to the dialog window API
+    }
+    try {
+        if (typeof GlideDialogWindow != 'undefined' && GlideDialogWindow.get && GlideDialogWindow.get()) {
+            GlideDialogWindow.get().destroy();
+        }
+    } catch (e2) {
+        // nothing else to close
+    }
+}
+
+// The dialog markup is injected before this script runs; give the DOM a tick either way.
+setTimeout(gdprTriageLoadGroups, 10);
+]]></client_script>
+        <description>Triage dialog for GDPR Requests: select assignment groups and add comments.</description>
+        <direct>false</direct>
+        <endpoint>x_2224913_gdpr_r_0_gdpr_triage.do</endpoint>
+        <html><![CDATA[<?xml version="1.0" encoding="utf-8"?>
+<j:jelly trim="false" xmlns:j="jelly:core" xmlns:g="glide" xmlns:j2="null" xmlns:g2="null">
+  <input type="hidden" id="gdpr_triage_request_id" value="${sysparm_gdpr_request_id}"></input>
+  <div id="gdpr_triage_dialog" style="padding: 12px 16px 4px 16px; min-width: 520px;">
+    <div id="gdpr_triage_message" style="display: none; margin-bottom: 12px; padding: 8px 10px; border: 1px solid #d99; background-color: #fdeded; color: #8a1c1c;"></div>
+    <div style="font-weight: bold; margin-bottom: 4px;">Assignment Groups</div>
+    <div style="font-size: 12px; color: #555; margin-bottom: 8px;">Select one or more groups. One GDPR Task is created for each selected group and linked to this GDPR Request.</div>
+    <div style="margin-bottom: 8px;">
+      <input type="text" id="gdpr_triage_filter" placeholder="Filter groups" style="width: 100%; padding: 4px 6px;" onkeyup="gdprTriageFilterGroups()"></input>
+    </div>
+    <div id="gdpr_triage_groups" style="max-height: 220px; overflow: auto; border: 1px solid #ccc; padding: 8px; margin-bottom: 16px;">Loading assignment groups...</div>
+    <div style="font-weight: bold; margin-bottom: 4px;">Comments</div>
+    <textarea id="gdpr_triage_comments" rows="4" style="width: 100%; padding: 4px 6px;" placeholder="Triage instructions for the assigned groups"></textarea>
+    <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #e0e0e0; text-align: right;">
+      <button type="button" id="gdpr_triage_cancel" class="btn btn-default" onclick="gdprTriageCancel()">Cancel</button>
+      <button type="button" id="gdpr_triage_submit" class="btn btn-primary" style="margin-left: 8px;" onclick="gdprTriageCreateTasks()">Create GDPR Tasks</button>
+    </div>
+  </div>
+</j:jelly>]]></html>
+        <name>gdpr_triage</name>
+        <processing_script/>
+        <sys_class_name>sys_ui_page</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 17:41:52</sys_created_on>
+        <sys_id>138696a4784c4f66b7f21cc1abb61ff3</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>gdpr_triage</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_ui_page_138696a4784c4f66b7f21cc1abb61ff3</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-04 17:41:52</sys_updated_on>
+    </sys_ui_page>
+</record_update>

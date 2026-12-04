@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="question_choice">
+    <question_choice action="INSERT_OR_UPDATE">
+        <inactive>false</inactive>
+        <order>6</order>
+        <published_ref/>
+        <question display_value="Type of GDPR request">fbe749637a4e4f258e266589ff46adb7</question>
+        <sys_class_name>question_choice</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 17:41:45</sys_created_on>
+        <sys_id>b5cf5fe85b05447f92efbc47ec351eb1</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Objection to processing</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>question_choice_b5cf5fe85b05447f92efbc47ec351eb1</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-04 17:41:45</sys_updated_on>
+        <text>Objection to processing</text>
+        <value>objection</value>
+    </question_choice>
+    <fx_price action="delete_multiple" query="id=b5cf5fe85b05447f92efbc47ec351eb1"/>
+</record_update>
