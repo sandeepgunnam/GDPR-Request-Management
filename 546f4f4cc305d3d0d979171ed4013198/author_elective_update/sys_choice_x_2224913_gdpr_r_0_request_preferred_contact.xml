@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_choice action="INSERT_OR_UPDATE" field="preferred_contact" table="x_2224913_gdpr_r_0_request" version="3">
+        <sys_choice_set action="INSERT_OR_UPDATE">
+            <element>preferred_contact</element>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sys_class_name>sys_choice_set</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>preferred_contact</sys_name>
+            <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+            <sys_update_name>sys_choice_x_2224913_gdpr_r_0_request_preferred_contact</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+        </sys_choice_set>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>preferred_contact</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Email</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>1</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+            <value>email</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>preferred_contact</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Phone</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>2</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+            <value>phone</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>preferred_contact</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Portal</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>3</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+            <value>portal</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>preferred_contact</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Postal mail</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>4</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+            <value>postal</value>
+        </sys_choice>
+    </sys_choice>
+</record_update>

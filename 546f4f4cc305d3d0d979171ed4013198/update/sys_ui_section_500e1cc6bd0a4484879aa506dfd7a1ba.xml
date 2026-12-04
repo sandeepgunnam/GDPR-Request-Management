@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Triage" section_id="500e1cc6bd0a4484879aa506dfd7a1ba" sys_domain="global" table="x_2224913_gdpr_r_0_request" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:53</sys_created_on>
+            <sys_id>49a3be7a56294c888b05aafed98d6bbb</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Triage" display_value="Triage" name="x_2224913_gdpr_r_0_request" sys_domain="global" view="Default view">500e1cc6bd0a4484879aa506dfd7a1ba</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:53</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>triaged</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:53</sys_created_on>
+            <sys_id>8e2d9d54263b4073a7c73af7c7e073df</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Triage" display_value="Triage" name="x_2224913_gdpr_r_0_request" sys_domain="global" view="Default view">500e1cc6bd0a4484879aa506dfd7a1ba</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:53</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:53</sys_created_on>
+            <sys_id>af5fecfa3dc841bcb7f3ed77c091f3f4</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Triage" display_value="Triage" name="x_2224913_gdpr_r_0_request" sys_domain="global" view="Default view">500e1cc6bd0a4484879aa506dfd7a1ba</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:53</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>tasks_created</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:53</sys_created_on>
+            <sys_id>c66b2b0ae93e4bdf842a2d39489e2dd9</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Triage" display_value="Triage" name="x_2224913_gdpr_r_0_request" sys_domain="global" view="Default view">500e1cc6bd0a4484879aa506dfd7a1ba</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:53</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:53</sys_created_on>
+            <sys_id>2f9c68b45ec444fc901002dfe22ef5be</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Triage" display_value="Triage" name="x_2224913_gdpr_r_0_request" sys_domain="global" view="Default view">500e1cc6bd0a4484879aa506dfd7a1ba</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:53</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>triage_comments</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:53</sys_created_on>
+            <sys_id>3efc8aafbccc4285bf8b5deb40d12c94</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Triage" display_value="Triage" name="x_2224913_gdpr_r_0_request" sys_domain="global" view="Default view">500e1cc6bd0a4484879aa506dfd7a1ba</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:53</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Triage</caption>
+            <header>false</header>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-04 17:41:53</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>500e1cc6bd0a4484879aa506dfd7a1ba</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2224913_gdpr_r_0_request</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+            <sys_update_name>sys_ui_section_500e1cc6bd0a4484879aa506dfd7a1ba</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-04 17:41:53</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

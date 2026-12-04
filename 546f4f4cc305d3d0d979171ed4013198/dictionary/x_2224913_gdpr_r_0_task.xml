@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element attributes="enforce_dot_walk_cross_scope_access=true" audit="true" db_object_id="b0b5e606199748cb8385516587171984" extends="task" label="GDPR Task" name="x_2224913_gdpr_r_0_task" type="collection">
+        <element label="Triage comments" max_length="4000" name="triage_comments" type="multi_two_lines"/>
+        <element default="locate_data" label="Task type" name="task_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Locate personal data" sequence="2" value="locate_data"/>
+                <element inactive_on_update="false" label="Rectify personal data" sequence="5" value="rectify_data"/>
+                <element inactive_on_update="false" label="Respond to data subject" sequence="8" value="respond_subject"/>
+                <element inactive_on_update="false" label="Legal or privacy review" sequence="7" value="legal_review"/>
+                <element inactive_on_update="false" label="Restrict processing" sequence="6" value="restrict_processing"/>
+                <element inactive_on_update="false" label="Erase personal data" sequence="4" value="erase_data"/>
+                <element inactive_on_update="false" label="Extract and package data" sequence="3" value="extract_data"/>
+                <element inactive_on_update="false" label="Verify requestor identity" sequence="1" value="verify_identity"/>
+                <element inactive_on_update="false" label="Other" sequence="9" value="other"/>
+            </choice>
+        </element>
+        <element label="GDPR Request" mandatory="true" name="gdpr_request" reference="x_2224913_gdpr_r_0_request" reference_cascade_rule="none" type="reference"/>
+    </element>
+</database>

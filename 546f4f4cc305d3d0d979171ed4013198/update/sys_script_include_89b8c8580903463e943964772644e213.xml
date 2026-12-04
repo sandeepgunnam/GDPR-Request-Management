@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>package_private</access>
+        <active>true</active>
+        <api_name>x_2224913_gdpr_r_0.GdprTriageAjax</api_name>
+        <caller_access/>
+        <client_callable>true</client_callable>
+        <description>Client callable triage helper: assignment group list and GDPR Task fan-out.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>GdprTriageAjax</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[var GdprTriageAjax = Class.create()
+
+GdprTriageAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
+    REQUEST_TABLE: 'x_2224913_gdpr_r_0_request',
+    TASK_TABLE: 'x_2224913_gdpr_r_0_task',
+
+    /**
+     * Active assignment groups, used to render the checkbox list in the Triage dialog.
+     * @returns {string} JSON array of { sys_id, name }
+     */
+    getAssignmentGroups: function () {
+        var groups = []
+        var gr = new GlideRecord('sys_user_group')
+        gr.addActiveQuery()
+        gr.orderBy('name')
+        gr.setLimit(500)
+        gr.query()
+        while (gr.next()) {
+            groups.push({
+                sys_id: gr.getUniqueValue(),
+                name: gr.getValue('name') || '',
+            })
+        }
+        return JSON.stringify(groups)
+    },
+
+    /**
+     * Creates one GDPR Task per selected assignment group and links it to the parent request.
+     * @returns {string} JSON { success, created, message }
+     */
+    createTriageTasks: function () {
+        var requestId = this.getParameter('sysparm_gdpr_request_id')
+        var groupParam = this.getParameter('sysparm_group_ids')
+        var comments = this.getParameter('sysparm_comments')
+
+        requestId = requestId ? requestId.toString() : ''
+        groupParam = groupParam ? groupParam.toString() : ''
+        comments = comments ? comments.toString() : ''
+
+        if (!requestId) {
+            return this._fail('No GDPR Request was supplied to triage.')
+        }
+
+        var request = new GlideRecord(this.REQUEST_TABLE)
+        if (!request.get(requestId)) {
+            return this._fail('The GDPR Request record could not be found.')
+        }
+
+        var groupIds = groupParam.split(',')
+        var taskType = this._taskTypeFor(request.getValue('request_type'))
+        var typeLabel = request.request_type.getDisplayValue() || 'GDPR request'
+        var created = []
+        var seen = {}
+
+        for (var i = 0; i < groupIds.length; i++) {
+            var groupId = groupIds[i] ? groupIds[i].toString().trim() : ''
+            if (!groupId || seen[groupId]) {
+                continue
+            }
+            seen[groupId] = true
+
+            var group = new GlideRecord('sys_user_group')
+            if (!group.get(groupId)) {
+                continue
+            }
+            var groupName = group.getValue('name') || ''
+
+            var task = new GlideRecord(this.TASK_TABLE)
+            task.initialize()
+            task.setValue('gdpr_request', request.getUniqueValue())
+            task.setValue('parent', request.getUniqueValue())
+            task.setValue('assignment_group', groupId)
+            task.setValue('task_type', taskType)
+            task.setValue('short_description', typeLabel + ' - ' + groupName)
+            task.setValue('triage_comments', comments)
+            task.setValue('priority', request.getValue('priority'))
+            task.setValue('impact', request.getValue('impact'))
+            task.setValue('urgency', request.getValue('urgency'))
+            if (request.getValue('due_date')) {
+                task.setValue('due_date', request.getValue('due_date'))
+            }
+
+            var description = []
+            description.push('Triage task for ' + request.getValue('number') + ' (' + typeLabel + ').')
+            description.push('Requestor: ' + (request.getValue('requestor_name') || ''))
+            description.push('Requestor email: ' + (request.getValue('requestor_email') || ''))
+            description.push('Regulatory due date: ' + (request.getValue('regulatory_due_date') || 'not set'))
+            if (comments) {
+                description.push('')
+                description.push('Triage comments:')
+                description.push(comments)
+            }
+            task.setValue('description', description.join('\n'))
+
+            var taskId = task.insert()
+            if (taskId) {
+                created.push({ sys_id: taskId, group: groupName })
+            }
+        }
+
+        if (!created.length) {
+            return this._fail('No GDPR Tasks were created. Check that the selected groups still exist.')
+        }
+
+        var groupNames = []
+        for (var c = 0; c < created.length; c++) {
+            groupNames.push(created[c].group)
+        }
+
+        var previousCount = parseInt(request.getValue('tasks_created') || '0', 10)
+        if (isNaN(previousCount)) {
+            previousCount = 0
+        }
+
+        request.setValue('triaged', true)
+        request.setValue('triage_comments', comments)
+        request.setValue('tasks_created', previousCount + created.length)
+        if (request.getValue('state') == '1') {
+            request.setValue('state', '2')
+        }
+        var note = 'Triaged by ' + gs.getUserDisplayName() + '. Created ' + created.length + ' GDPR Task(s) for: ' + groupNames.join(', ') + '.'
+        if (comments) {
+            note += '\nComments: ' + comments
+        }
+        request.work_notes = note
+        request.update()
+
+        return JSON.stringify({
+            success: true,
+            created: created.length,
+            groups: groupNames,
+            message: 'Created ' + created.length + ' GDPR Task(s).',
+        })
+    },
+
+    /**
+     * Picks a sensible starting task type from the request type.
+     */
+    _taskTypeFor: function (requestType) {
+        var map = {
+            access: 'locate_data',
+            rectification: 'rectify_data',
+            erasure: 'erase_data',
+            restriction: 'restrict_processing',
+            portability: 'extract_data',
+            objection: 'legal_review',
+            automated_decision: 'legal_review',
+        }
+        return map[requestType] || 'locate_data'
+    },
+
+    _fail: function (message) {
+        return JSON.stringify({ success: false, created: 0, message: message })
+    },
+
+    type: 'GdprTriageAjax',
+})
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 17:41:49</sys_created_on>
+        <sys_id>89b8c8580903463e943964772644e213</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>GdprTriageAjax</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_script_include_89b8c8580903463e943964772644e213</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-04 17:41:49</sys_updated_on>
+    </sys_script_include>
+</record_update>

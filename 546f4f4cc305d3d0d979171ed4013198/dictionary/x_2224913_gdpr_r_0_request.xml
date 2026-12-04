@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element attributes="enforce_dot_walk_cross_scope_access=true" audit="true" db_object_id="6bf0d0e8141f44d3a250053f70656ebf" extends="task" label="GDPR Request" name="x_2224913_gdpr_r_0_request" type="collection">
+        <element label="Triaged" name="triaged" read_only="true" read_only_option="instance_configured" type="boolean"/>
+        <element default="email" label="Preferred contact method" name="preferred_contact" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Email" sequence="1" value="email"/>
+                <element inactive_on_update="false" label="Phone" sequence="2" value="phone"/>
+                <element inactive_on_update="false" label="Portal" sequence="3" value="portal"/>
+                <element inactive_on_update="false" label="Postal mail" sequence="4" value="postal"/>
+            </choice>
+        </element>
+        <element default="0" label="GDPR tasks created" name="tasks_created" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element label="Regulatory due date" name="regulatory_due_date" type="glide_date"/>
+        <element label="Requestor email" mandatory="true" name="requestor_email" type="email"/>
+        <element default="catalog" label="Intake source" name="source" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Phone" sequence="3" value="phone"/>
+                <element inactive_on_update="false" label="Portal" sequence="4" value="portal"/>
+                <element inactive_on_update="false" label="Postal mail" sequence="5" value="postal"/>
+                <element inactive_on_update="false" label="Service catalog" sequence="1" value="catalog"/>
+                <element inactive_on_update="false" label="Email" sequence="2" value="email"/>
+            </choice>
+        </element>
+        <element label="Country of residence" max_length="80" name="residency_country" type="string"/>
+        <element default="self" label="Data subject relationship" name="subject_relationship" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Other" sequence="7" value="other"/>
+                <element inactive_on_update="false" label="Job candidate" sequence="5" value="candidate"/>
+                <element inactive_on_update="false" label="Myself (data subject)" sequence="1" value="self"/>
+                <element inactive_on_update="false" label="Former employee" sequence="3" value="former_employee"/>
+                <element inactive_on_update="false" label="Legal representative" sequence="6" value="legal_representative"/>
+                <element inactive_on_update="false" label="Customer" sequence="4" value="customer"/>
+                <element inactive_on_update="false" label="Current employee" sequence="2" value="employee"/>
+            </choice>
+        </element>
+        <element label="Identity verified" name="identity_verified" type="boolean"/>
+        <element label="Triage comments" max_length="4000" name="triage_comments" type="multi_two_lines"/>
+        <element label="Additional comments" max_length="4000" name="additional_comments" type="multi_two_lines"/>
+        <element label="Requestor name" mandatory="true" max_length="120" name="requestor_name" type="string"/>
+        <element choice="3" label="Type of GDPR request" mandatory="true" name="request_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Review of automated decision" sequence="7" value="automated_decision"/>
+                <element inactive_on_update="false" label="Objection to processing" sequence="6" value="objection"/>
+                <element inactive_on_update="false" label="Erasure (right to be forgotten)" sequence="3" value="erasure"/>
+                <element inactive_on_update="false" label="Data portability" sequence="5" value="portability"/>
+                <element inactive_on_update="false" label="Restriction of processing" sequence="4" value="restriction"/>
+                <element inactive_on_update="false" label="Right of access" sequence="1" value="access"/>
+                <element inactive_on_update="false" label="Rectification of data" sequence="2" value="rectification"/>
+            </choice>
+        </element>
+    </element>
+</database>
