@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Partner" section_id="3a597c011d2a4d08a4ddbc59fc4b4a0f" sys_domain="global" table="x_2224913_gdpr_r_0_intake_source" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>f74c1bcd664349169c81547f6d306574</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>name</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>3f668952d8074e3ab9c763ab55655168</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>source_key</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>8e89bfcc2359412a85454605acd486a1</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>active</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>e82f436a75af4b6a920a8ef1081d1bc7</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>contact_email</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>9305ce0abd9d47279fefa2964939d02b</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>e6dd2776cd9b45e6aef4b435514d7510</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>require_secret</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>27fcffea7c264bd0b6c728da767681f8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>shared_secret</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>e0e98b15595a49969d012c0418b4fd64</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>requests_received</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>fdfa00de757b4adcb587abc5eabff1ce</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>last_received_on</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>0d0669d4071a48b79f82c735774c00f2</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:55</sys_created_on>
+            <sys_id>0bc531c49eb9477487880062070bc652</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Partner" display_value="Partner" name="x_2224913_gdpr_r_0_intake_source" sys_domain="global" view="Default view">3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:55</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Partner</caption>
+            <header>false</header>
+            <name>x_2224913_gdpr_r_0_intake_source</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:14:10</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2224913_gdpr_r_0_intake_source</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+            <sys_update_name>sys_ui_section_3a597c011d2a4d08a4ddbc59fc4b4a0f</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:14:10</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

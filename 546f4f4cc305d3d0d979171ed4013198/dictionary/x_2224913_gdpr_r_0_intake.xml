@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element audit="true" db_object_id="ac8c21a0f0bf439bb4a47a181e09372f" label="GDPR Intake Request" name="x_2224913_gdpr_r_0_intake" type="collection">
+        <element label="Validation errors" max_length="4000" name="validation_errors" type="multi_two_lines"/>
+        <element default="0" label="Attempts" name="attempt_count" type="integer"/>
+        <element label="API version" max_length="10" name="api_version" type="string"/>
+        <element label="Processing log" max_length="4000" name="processing_log" type="multi_two_lines"/>
+        <element label="Intake source" name="intake_source" reference="x_2224913_gdpr_r_0_intake_source" type="reference"/>
+        <element label="Authenticated as" max_length="100" name="remote_user" type="string"/>
+        <element label="Processed" name="processed_on" type="glide_date_time"/>
+        <element display="true" label="Intake" max_length="150" name="name" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Received" name="received_on" type="glide_date_time"/>
+        <element hint="The partner's own identifier for this request. Combined with the source system it makes submissions idempotent." label="External reference" max_length="100" name="external_reference" type="string"/>
+        <element label="Source system" max_length="100" name="source_system" type="string"/>
+        <element label="HTTP status returned" name="http_status" type="integer"/>
+        <element choice="3" default="received" label="State" name="state" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Failed (processing error)" sequence="6" value="failed"/>
+                <element inactive_on_update="false" label="Rejected (validation failed)" sequence="5" value="rejected"/>
+                <element inactive_on_update="false" label="Duplicate (idempotent replay)" sequence="4" value="duplicate"/>
+                <element inactive_on_update="false" label="Queued" sequence="2" value="queued"/>
+                <element inactive_on_update="false" label="Processed" sequence="3" value="processed"/>
+                <element inactive_on_update="false" label="Received" sequence="1" value="received"/>
+            </choice>
+        </element>
+        <element label="Correlation ID" max_length="40" name="correlation_id" type="string"/>
+        <element label="GDPR Request" name="gdpr_request" reference="x_2224913_gdpr_r_0_request" type="reference"/>
+        <element label="Raw payload" max_length="32000" name="payload" type="multi_two_lines"/>
+        <index name="index">
+            <element name="gdpr_request"/>
+        </index>
+        <index name="index2">
+            <element name="intake_source"/>
+        </index>
+        <index name="index3">
+            <element name="source_system"/>
+            <element name="external_reference"/>
+        </index>
+    </element>
+</database>

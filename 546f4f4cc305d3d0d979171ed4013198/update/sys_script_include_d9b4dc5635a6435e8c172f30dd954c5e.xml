@@ -1,0 +1,1124 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>package_private</access>
+        <active>true</active>
+        <api_name>x_2224913_gdpr_r_0.GdprIntakeService</api_name>
+        <caller_access/>
+        <client_callable>false</client_callable>
+        <description>Mapping-driven, idempotent intake of third party GDPR request payloads. Stages every submission, validates it, and creates the GDPR Request.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>GdprIntakeService</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[var GdprIntakeService = Class.create()
+
+/**
+ * Ingests GDPR request payloads from third party systems and turns them into
+ * GDPR Request records.
+ *
+ * Every accepted payload is first staged on x_2224913_gdpr_r_0_intake with its raw
+ * body, so a submission is auditable and replayable independently of the GDPR Request
+ * derived from it. Field assignment is driven by the `api` rows of the GDPR Import
+ * Field Map, so a partner whose field names differ is accommodated by configuration
+ * rather than code.
+ *
+ * Submissions are idempotent on source system + external reference: a replay returns
+ * the GDPR Request that was already created instead of making a second one.
+ *
+ * Mapping and value coercion are delegated to GdprImportEngine, which already owns
+ * the field-map transforms (choice matching, booleans, dates, group and user lookup).
+ * Only its mapping helpers are used here - no run is started and no HTTP is issued.
+ */
+GdprIntakeService.prototype = {
+    REQUEST_TABLE: 'x_2224913_gdpr_r_0_request',
+    INTAKE_TABLE: 'x_2224913_gdpr_r_0_intake',
+    SOURCE_TABLE: 'x_2224913_gdpr_r_0_intake_source',
+    PROP_PREFIX: 'x_2224913_gdpr_r_0.intake.',
+
+    /** Payload keys the service consumes itself and never treats as unmapped data. */
+    RESERVED_KEYS: ['source_system', 'external_reference', 'requests'],
+
+    /** Target fields a payload must end up populating. */
+    REQUIRED_TARGETS: ['requestor_name', 'requestor_email', 'request_type'],
+
+    /**
+     * @param {Object} [options]
+     * @param {string} [options.apiVersion] API version recorded on the staging record.
+     * @param {string} [options.remoteUser] Authenticated caller, defaults to the session user.
+     */
+    initialize: function (options) {
+        options = options || {}
+        this.apiVersion = options.apiVersion || 'v1'
+        this.remoteUser = options.remoteUser || gs.getUserName()
+
+        this.cfg = {
+            mode: this._prop('processing_mode', 'sync'),
+            maxBatch: this._int(this._prop('max_batch_size', '50'), 50),
+            maxBytes: this._int(this._prop('max_payload_bytes', '262144'), 262144),
+            requireSource: this._prop('require_registered_source', 'true') === 'true',
+            captureUnknown: this._prop('capture_unknown_keys', 'true') === 'true',
+            retainPayload: this._prop('retain_payload', 'true') === 'true',
+            dueDays: this._int(this._prop('regulatory_days', '30'), 30),
+            maxAttempts: this._int(this._prop('max_attempts', '3'), 3),
+        }
+
+        this.mapper = new x_2224913_gdpr_r_0.GdprImportEngine({ transport: {} })
+        this.mapRows = this.mapper._loadMap('api')
+    },
+
+    /* ================================================================= *
+     * Public entry points
+     * ================================================================= */
+
+    /**
+     * Handles one POST body, which may be a single request object, an array of them,
+     * or { requests: [...] }.
+     *
+     * @param {string} rawBody Raw request body.
+     * @param {Object} context { sourceKey, secret, correlationId }
+     * @returns {Object} { status, body } ready to be written to the REST response.
+     */
+    submit: function (rawBody, context) {
+        context = context || {}
+        var correlationId = context.correlationId || gs.generateGUID()
+        rawBody = rawBody === null || rawBody === undefined ? '' : '' + rawBody
+
+        if (!rawBody) {
+            return this._fault(400, 'empty_body', 'The request body is empty.', correlationId)
+        }
+        if (rawBody.length > this.cfg.maxBytes) {
+            return this._fault(
+                413,
+                'payload_too_large',
+                'The request body is ' + rawBody.length + ' bytes, which exceeds the configured limit of ' + this.cfg.maxBytes + '.',
+                correlationId
+            )
+        }
+
+        var parsed = this._parseJson(rawBody)
+        if (parsed === null) {
+            return this._fault(400, 'invalid_json', 'The request body is not valid JSON.', correlationId)
+        }
+
+        var items = this._asItems(parsed)
+        if (items === null) {
+            return this._fault(
+                400,
+                'invalid_shape',
+                'Expected a request object, an array of request objects, or an object with a "requests" array.',
+                correlationId
+            )
+        }
+        if (!items.length) {
+            return this._fault(400, 'empty_batch', 'The payload contains no requests.', correlationId)
+        }
+        if (items.length > this.cfg.maxBatch) {
+            return this._fault(
+                413,
+                'batch_too_large',
+                'The payload contains ' + items.length + ' requests, which exceeds the configured maximum of ' + this.cfg.maxBatch + '.',
+                correlationId
+            )
+        }
+
+        // The source may come from the header (preferred) or from each item.
+        var headerKey = context.sourceKey ? ('' + context.sourceKey).trim() : ''
+        var results = []
+
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i] && typeof items[i] === 'object' ? items[i] : null
+            if (!item) {
+                results.push({
+                    index: i,
+                    outcome: 'rejected',
+                    status: 422,
+                    errors: ['The batch entry is not an object.'],
+                })
+                continue
+            }
+
+            var sourceKey = headerKey || this._str(item.source_system)
+            var resolved = this._resolveSource(sourceKey, context.secret)
+            if (!resolved.allowed) {
+                results.push({
+                    index: i,
+                    outcome: 'forbidden',
+                    status: resolved.status,
+                    external_reference: this._str(item.external_reference),
+                    errors: [resolved.message],
+                })
+                continue
+            }
+
+            results.push(this._processItem(item, i, sourceKey, resolved.source, correlationId, rawBody))
+        }
+
+        return this._aggregate(results, correlationId, items.length === 1)
+    },
+
+    /**
+     * Re-runs validation and creation for an existing staging record. Used by the
+     * Reprocess UI action after a mapping fix, and by the drain job.
+     *
+     * @param {string} intakeId sys_id of the GDPR Intake Request.
+     * @returns {Object} { success, outcome, message, request_number }
+     */
+    reprocess: function (intakeId) {
+        var intake = new GlideRecord(this.INTAKE_TABLE)
+        if (!intake.get(intakeId)) {
+            return { success: false, outcome: 'not_found', message: 'The intake record could not be found.' }
+        }
+        if (intake.getValue('state') === 'processed' && intake.getValue('gdpr_request')) {
+            return {
+                success: true,
+                outcome: 'already_processed',
+                message: 'This payload has already produced ' + intake.gdpr_request.getDisplayValue() + '.',
+                request_number: intake.gdpr_request.getDisplayValue(),
+            }
+        }
+
+        var payload = this._parseJson(intake.getValue('payload'))
+        if (!payload) {
+            this._closeIntake(intake, 'failed', 422, ['The stored payload is missing or is not valid JSON, so it cannot be replayed.'])
+            return { success: false, outcome: 'failed', message: 'The stored payload could not be parsed.' }
+        }
+
+        // A reprocess always re-reads the mapping, which is the point of the action.
+        this.mapRows = this.mapper._loadMap('api')
+
+        var sourceKey = intake.getValue('source_system')
+        var resolved = this._resolveSource(sourceKey, null, true)
+        var outcome = this._applyAndCreate(intake, payload, sourceKey, resolved.source)
+
+        return {
+            success: outcome.outcome === 'created',
+            outcome: outcome.outcome,
+            message: outcome.errors && outcome.errors.length ? outcome.errors.join(' ') : 'GDPR Request created.',
+            request_number: outcome.request_number || '',
+        }
+    },
+
+    /**
+     * Validates a staged payload without creating anything, writing the findings to
+     * the staging record. Used by the "Validate only" UI action.
+     *
+     * @param {string} intakeId sys_id of the GDPR Intake Request.
+     * @returns {Object} { valid, errors, warnings }
+     */
+    validateOnly: function (intakeId) {
+        var intake = new GlideRecord(this.INTAKE_TABLE)
+        if (!intake.get(intakeId)) {
+            return { valid: false, errors: ['The intake record could not be found.'], warnings: [] }
+        }
+        var payload = this._parseJson(intake.getValue('payload'))
+        if (!payload) {
+            return { valid: false, errors: ['The stored payload is missing or is not valid JSON.'], warnings: [] }
+        }
+
+        this.mapRows = this.mapper._loadMap('api')
+        var sourceKey = intake.getValue('source_system')
+        var resolved = this._resolveSource(sourceKey, null, true)
+
+        var gr = new GlideRecord(this.REQUEST_TABLE)
+        gr.initialize()
+        var build = this._buildRequest(gr, payload, sourceKey, resolved.source)
+
+        intake.setValue('validation_errors', build.errors.join('\n'))
+        intake.setValue(
+            'processing_log',
+            this._stamp(
+                'Validate only: ' +
+                    (build.errors.length ? build.errors.length + ' error(s).' : 'payload is valid.') +
+                    (build.warnings.length ? ' Warnings: ' + build.warnings.join(' ') : '')
+            ) +
+                '\n' +
+                (intake.getValue('processing_log') || '')
+        )
+        intake.update()
+
+        return { valid: !build.errors.length, errors: build.errors, warnings: build.warnings }
+    },
+
+    /**
+     * Processes staging records left queued by asynchronous mode, plus failures that
+     * are still under the retry cap.
+     *
+     * @returns {Object} counts for the run.
+     */
+    drain: function () {
+        var counts = { considered: 0, created: 0, rejected: 0, failed: 0 }
+        var gr = new GlideRecord(this.INTAKE_TABLE)
+        gr.addEncodedQuery('state=queued^ORstate=failed')
+        gr.orderBy('received_on')
+        gr.setLimit(500)
+        gr.query()
+
+        while (gr.next()) {
+            var attempts = this._int(gr.getValue('attempt_count'), 0)
+            if (gr.getValue('state') === 'failed' && attempts >= this.cfg.maxAttempts) {
+                continue
+            }
+            counts.considered++
+            var result = this.reprocess(gr.getUniqueValue())
+            if (result.outcome === 'created') {
+                counts.created++
+            } else if (result.outcome === 'rejected') {
+                counts.rejected++
+            } else if (result.outcome === 'failed') {
+                counts.failed++
+            }
+        }
+        gs.info('[GDPR intake] drain finished: ' + JSON.stringify(counts))
+        return counts
+    },
+
+    /**
+     * Status lookup for the GET endpoint. Deliberately returns lifecycle data only -
+     * no requestor name, email or comments - so the endpoint cannot be used to read
+     * personal data back out.
+     *
+     * @param {string} identifier GDPR number, external reference, or intake sys_id.
+     * @param {string} [sourceKey] Restrict the lookup to one partner's submissions.
+     * @returns {Object} { status, body }
+     */
+    getStatus: function (identifier, sourceKey) {
+        identifier = this._str(identifier)
+        if (!identifier) {
+            return this._fault(400, 'missing_identifier', 'No identifier was supplied.', '')
+        }
+
+        var gr = new GlideRecord(this.REQUEST_TABLE)
+        var found = false
+
+        if (/^GDPR\d+$/i.test(identifier)) {
+            gr.addQuery('number', identifier.toUpperCase())
+            gr.setLimit(1)
+            gr.query()
+            found = gr.next()
+        }
+        if (!found) {
+            gr = new GlideRecord(this.REQUEST_TABLE)
+            gr.addQuery('source', 'api')
+            gr.addQuery('source_number', identifier)
+            if (sourceKey) {
+                gr.addQuery('source_instance', sourceKey)
+            }
+            gr.setLimit(1)
+            gr.query()
+            found = gr.next()
+        }
+
+        if (!found) {
+            // Fall back to the staging record so a rejected payload is still traceable.
+            var intake = new GlideRecord(this.INTAKE_TABLE)
+            intake.addQuery('external_reference', identifier)
+            if (sourceKey) {
+                intake.addQuery('source_system', sourceKey)
+            }
+            intake.orderByDesc('received_on')
+            intake.setLimit(1)
+            intake.query()
+            if (intake.next()) {
+                return {
+                    status: 200,
+                    body: {
+                        external_reference: intake.getValue('external_reference'),
+                        intake_state: intake.getValue('state'),
+                        request_number: null,
+                        errors: this._lines(intake.getValue('validation_errors')),
+                        received_at: intake.getValue('received_on'),
+                    },
+                }
+            }
+            return this._fault(404, 'not_found', 'No GDPR request matches "' + identifier + '".', '')
+        }
+
+        return {
+            status: 200,
+            body: {
+                request_number: gr.getValue('number'),
+                external_reference: gr.getValue('source_number'),
+                state: gr.getDisplayValue('state'),
+                request_type: gr.getDisplayValue('request_type'),
+                active: gr.getValue('active') === '1',
+                triaged: gr.getValue('triaged') === '1',
+                tasks: this._int(gr.getValue('tasks_created'), 0),
+                opened_at: gr.getValue('opened_at'),
+                regulatory_due_date: gr.getValue('regulatory_due_date'),
+                closed_at: gr.getValue('closed_at') || null,
+            },
+        }
+    },
+
+    /**
+     * Self-service contract description for the GET /schema endpoint, generated from
+     * the live mapping rows and choice lists so it can never drift from behaviour.
+     *
+     * @returns {Object} { status, body }
+     */
+    getSchema: function () {
+        var fields = []
+        var seen = {}
+
+        for (var i = 0; i < this.mapRows.length; i++) {
+            var row = this.mapRows[i]
+            if (row.sourceType !== 'payload' || seen[row.sourceName]) {
+                continue
+            }
+            seen[row.sourceName] = true
+
+            var entry = {
+                name: row.sourceName,
+                maps_to: row.targetField,
+                required: this.REQUIRED_TARGETS.indexOf(row.targetField) > -1 && !row.defaultValue,
+                type: row.transform === 'none' ? 'string' : row.transform,
+            }
+            if (row.transform === 'choice_match') {
+                entry.accepted_values = this._choiceValues(row.targetField)
+            }
+            if (row.defaultValue) {
+                entry.default = row.defaultValue
+            }
+            fields.push(entry)
+        }
+
+        return {
+            status: 200,
+            body: {
+                version: this.apiVersion,
+                processing_mode: this.cfg.mode,
+                max_batch_size: this.cfg.maxBatch,
+                max_payload_bytes: this.cfg.maxBytes,
+                envelope: {
+                    source_system: 'Your registered source key. Send it in the X-GDPR-Source header or as a payload field.',
+                    external_reference:
+                        'Your own identifier for the request. Strongly recommended: it makes retries idempotent.',
+                },
+                fields: fields,
+                unknown_keys: this.cfg.captureUnknown
+                    ? 'Unrecognised keys are appended to the GDPR Request description.'
+                    : 'Unrecognised keys are ignored.',
+            },
+        }
+    },
+
+    /* ================================================================= *
+     * Per-item processing
+     * ================================================================= */
+
+    _processItem: function (item, index, sourceKey, source, correlationId, rawBody) {
+        var externalRef = this._str(item.external_reference)
+
+        // Idempotency: a replay returns the request that already exists.
+        if (externalRef) {
+            var existing = this._findExisting(sourceKey, externalRef)
+            if (existing) {
+                return {
+                    index: index,
+                    outcome: 'duplicate',
+                    status: 200,
+                    external_reference: externalRef,
+                    request_number: existing.number,
+                    request_id: existing.sys_id,
+                    message: 'This external reference was already submitted; the existing GDPR Request is returned.',
+                }
+            }
+        }
+
+        var intake = this._openIntake(item, sourceKey, source, externalRef, correlationId, rawBody)
+        if (!intake) {
+            return {
+                index: index,
+                outcome: 'failed',
+                status: 500,
+                external_reference: externalRef,
+                errors: ['The submission could not be staged.'],
+            }
+        }
+
+        if (this.cfg.mode === 'async') {
+            intake.setValue('state', 'queued')
+            intake.setValue('http_status', 202)
+            intake.setValue('processing_log', this._stamp('Queued for asynchronous processing.'))
+            intake.update()
+            return {
+                index: index,
+                outcome: 'queued',
+                status: 202,
+                external_reference: externalRef,
+                intake_id: intake.getUniqueValue(),
+                message: 'Accepted for processing.',
+            }
+        }
+
+        var outcome = this._applyAndCreate(intake, item, sourceKey, source)
+        outcome.index = index
+        outcome.external_reference = externalRef
+        outcome.intake_id = intake.getUniqueValue()
+        return outcome
+    },
+
+    /**
+     * Maps, validates and (when valid) creates the GDPR Request for a staged payload.
+     * Always writes the outcome back to the staging record.
+     */
+    _applyAndCreate: function (intake, item, sourceKey, source) {
+        intake.setValue('attempt_count', this._int(intake.getValue('attempt_count'), 0) + 1)
+
+        var gr = new GlideRecord(this.REQUEST_TABLE)
+        gr.initialize()
+
+        var build
+        try {
+            build = this._buildRequest(gr, item, sourceKey, source)
+        } catch (e) {
+            this._closeIntake(intake, 'failed', 500, ['Mapping failed: ' + (e && e.message ? e.message : e)])
+            return { outcome: 'failed', status: 500, errors: ['The payload could not be mapped.'] }
+        }
+
+        if (build.errors.length) {
+            this._closeIntake(intake, 'rejected', 422, build.errors, build.warnings)
+            return { outcome: 'rejected', status: 422, errors: build.errors, warnings: build.warnings }
+        }
+
+        var requestId
+        try {
+            requestId = gr.insert()
+        } catch (e2) {
+            this._closeIntake(intake, 'failed', 500, ['Insert failed: ' + (e2 && e2.message ? e2.message : e2)])
+            return { outcome: 'failed', status: 500, errors: ['The GDPR Request could not be created.'] }
+        }
+
+        if (!requestId) {
+            this._closeIntake(intake, 'failed', 500, ['The GDPR Request could not be created. Check the system log.'])
+            return { outcome: 'failed', status: 500, errors: ['The GDPR Request could not be created.'] }
+        }
+
+        var created = new GlideRecord(this.REQUEST_TABLE)
+        created.get(requestId)
+        var number = created.getValue('number')
+
+        intake.setValue('state', 'processed')
+        intake.setValue('gdpr_request', requestId)
+        intake.setValue('http_status', 201)
+        intake.setValue('validation_errors', '')
+        intake.setValue('processed_on', new GlideDateTime().getValue())
+        intake.setValue(
+            'processing_log',
+            this._stamp('Created ' + number + '.' + (build.warnings.length ? ' Warnings: ' + build.warnings.join(' ') : '')) +
+                '\n' +
+                (intake.getValue('processing_log') || '')
+        )
+        intake.update()
+
+        this._touchSource(source)
+
+        return {
+            outcome: 'created',
+            status: 201,
+            request_number: number,
+            request_id: '' + requestId,
+            warnings: build.warnings,
+        }
+    },
+
+    /**
+     * Applies the mapping rows and the derived values, then validates the result.
+     * @returns {Object} { errors, warnings }
+     */
+    _buildRequest: function (gr, item, sourceKey, source) {
+        var errors = []
+        var warnings = []
+        var pairs = this._flatten(item)
+
+        // Mapping-table driven assignment, reusing the import engine transforms.
+        this.mapper.errors = []
+        this.mapper._applyMap(gr, this.mapRows, pairs, {}, this.REQUEST_TABLE)
+        for (var m = 0; m < this.mapper.errors.length; m++) {
+            warnings.push(this.mapper.errors[m])
+        }
+
+        // Partner defaults.
+        if (source) {
+            if (!gr.getValue('request_type') && source.defaultRequestType) {
+                gr.setValue('request_type', source.defaultRequestType)
+            }
+            if (source.defaultGroup && !gr.getValue('assignment_group')) {
+                gr.setValue('assignment_group', source.defaultGroup)
+            }
+            // A partner is only trusted to assert identity verification when configured.
+            if (!source.autoVerify) {
+                gr.setValue('identity_verified', false)
+            }
+        } else {
+            gr.setValue('identity_verified', false)
+        }
+
+        // Required fields.
+        for (var r = 0; r < this.REQUIRED_TARGETS.length; r++) {
+            var target = this.REQUIRED_TARGETS[r]
+            if (gr.getValue(target)) {
+                continue
+            }
+            var key = this._payloadKeyFor(target)
+            var supplied = this._suppliedFor(pairs, target)
+            if (supplied) {
+                errors.push(
+                    'The value "' + supplied + '" supplied for "' + key + '" is not a recognised ' + target + '. Call GET /schema for the accepted values.'
+                )
+            } else {
+                errors.push('"' + key + '" is required.')
+            }
+        }
+
+        // Email shape.
+        var email = gr.getValue('requestor_email')
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) {
+            errors.push('"' + this._payloadKeyFor('requestor_email') + '" is not a valid email address.')
+        }
+
+        // Partner request type restrictions.
+        var requestType = gr.getValue('request_type')
+        if (requestType && source && source.allowedTypes.length && source.allowedTypes.indexOf(requestType) === -1) {
+            errors.push(
+                'Your source is not permitted to submit requests of type "' + requestType + '". Permitted types: ' + source.allowedTypes.join(', ') + '.'
+            )
+        }
+
+        // Derived values, mirroring what the record producer sets for web submissions.
+        var externalRef = this._str(item.external_reference)
+        gr.setValue('source', 'api')
+        gr.setValue('source_instance', sourceKey || 'unregistered')
+        gr.setValue('source_table', 'third_party_api')
+        gr.setValue('source_number', externalRef)
+        gr.setValue('imported_on', new GlideDateTime().getValue())
+        gr.setValue('triaged', false)
+        gr.setValue('tasks_created', 0)
+
+        var openedAt = gr.getValue('opened_at')
+        var basis = new GlideDateTime()
+        if (openedAt) {
+            var candidate = new GlideDateTime()
+            candidate.setValue(openedAt)
+            if (candidate.isValid()) {
+                basis = candidate
+            } else {
+                warnings.push('The supplied received_at could not be parsed, so the submission time was used instead.')
+                gr.setValue('opened_at', basis.getValue())
+            }
+        }
+
+        if (!gr.getValue('regulatory_due_date')) {
+            var due = new GlideDateTime(basis.getValue())
+            due.addDaysLocalTime(this.cfg.dueDays)
+            gr.setValue('regulatory_due_date', due.getDate().getValue())
+            gr.setValue('due_date', due.getValue())
+        }
+
+        if (!gr.getValue('short_description')) {
+            gr.setValue(
+                'short_description',
+                (gr.request_type.getDisplayValue() || 'GDPR request') + ' - ' + (gr.getValue('requestor_name') || 'unknown requestor')
+            )
+        }
+
+        // Erasure and objection carry more risk, so they arrive a notch higher.
+        if (requestType === 'erasure' || requestType === 'objection') {
+            gr.setValue('impact', 2)
+            gr.setValue('urgency', 2)
+        } else {
+            gr.setValue('impact', 3)
+            gr.setValue('urgency', 3)
+        }
+
+        gr.setValue('description', this._describe(gr, item, pairs, sourceKey, externalRef))
+
+        return { errors: errors, warnings: warnings }
+    },
+
+    /**
+     * Builds the human readable description, including any payload keys that no
+     * mapping row claimed, so partner-supplied detail is never silently dropped.
+     */
+    _describe: function (gr, item, pairs, sourceKey, externalRef) {
+        var lines = []
+        lines.push('Submitted through the GDPR Intake API.')
+        lines.push('Source system: ' + (sourceKey || 'unregistered'))
+        if (externalRef) {
+            lines.push('External reference: ' + externalRef)
+        }
+        lines.push('Request type: ' + (gr.request_type.getDisplayValue() || 'not recognised'))
+        lines.push('Requestor: ' + (gr.getValue('requestor_name') || ''))
+        lines.push('Requestor email: ' + (gr.getValue('requestor_email') || ''))
+        if (gr.getValue('residency_country')) {
+            lines.push('Country of residence: ' + gr.getValue('residency_country'))
+        }
+        lines.push('Identity verified on intake: ' + (gr.getValue('identity_verified') === '1' ? 'Yes' : 'No'))
+
+        var comments = gr.getValue('additional_comments')
+        if (comments) {
+            lines.push('')
+            lines.push('Additional comments:')
+            lines.push(comments)
+        }
+
+        if (this.cfg.captureUnknown) {
+            var unknown = this._unknownKeys(pairs)
+            if (unknown.length) {
+                lines.push('')
+                lines.push('Additional data supplied by the partner that is not mapped to a field:')
+                for (var i = 0; i < unknown.length; i++) {
+                    lines.push('  ' + unknown[i] + ': ' + pairs[unknown[i]].value)
+                }
+            }
+        }
+        return lines.join('\n')
+    },
+
+    /* ================================================================= *
+     * Staging records
+     * ================================================================= */
+
+    _openIntake: function (item, sourceKey, source, externalRef, correlationId, rawBody) {
+        var gr = new GlideRecord(this.INTAKE_TABLE)
+        gr.initialize()
+        gr.setValue(
+            'name',
+            (sourceKey || 'unregistered') + ' / ' + (externalRef || 'no reference') + ' / ' + new GlideDateTime().getValue()
+        )
+        gr.setValue('state', 'received')
+        gr.setValue('source_system', sourceKey)
+        if (source && source.sysId) {
+            gr.setValue('intake_source', source.sysId)
+        }
+        gr.setValue('external_reference', externalRef)
+        gr.setValue('correlation_id', correlationId)
+        gr.setValue('api_version', this.apiVersion)
+        gr.setValue('remote_user', this.remoteUser)
+        gr.setValue('received_on', new GlideDateTime().getValue())
+        gr.setValue('attempt_count', 0)
+        if (this.cfg.retainPayload) {
+            // Store the single item, not the whole batch, so replay is per request.
+            gr.setValue('payload', this._stringify(item))
+        }
+        var id = gr.insert()
+        if (!id) {
+            gs.error('[GDPR intake] Could not stage a submission from ' + (sourceKey || 'unregistered') + '.')
+            return null
+        }
+        var fresh = new GlideRecord(this.INTAKE_TABLE)
+        return fresh.get(id) ? fresh : null
+    },
+
+    _closeIntake: function (intake, state, status, errors, warnings) {
+        intake.setValue('state', state)
+        intake.setValue('http_status', status)
+        intake.setValue('validation_errors', (errors || []).join('\n'))
+        intake.setValue('processed_on', new GlideDateTime().getValue())
+        intake.setValue(
+            'processing_log',
+            this._stamp(
+                state + ' with HTTP ' + status + '.' + (warnings && warnings.length ? ' Warnings: ' + warnings.join(' ') : '')
+            ) +
+                '\n' +
+                (intake.getValue('processing_log') || '')
+        )
+        intake.update()
+    },
+
+    _findExisting: function (sourceKey, externalRef) {
+        var gr = new GlideRecord(this.REQUEST_TABLE)
+        gr.addQuery('source', 'api')
+        gr.addQuery('source_number', externalRef)
+        if (sourceKey) {
+            gr.addQuery('source_instance', sourceKey)
+        }
+        gr.setLimit(1)
+        gr.query()
+        if (gr.next()) {
+            return { sys_id: gr.getUniqueValue(), number: gr.getValue('number') }
+        }
+        return null
+    },
+
+    /* ================================================================= *
+     * Source registry
+     * ================================================================= */
+
+    /**
+     * Resolves and authorises the submitting partner.
+     * @param {boolean} [lenient] When true (reprocess), an unknown source is tolerated.
+     */
+    _resolveSource: function (sourceKey, secret, lenient) {
+        sourceKey = this._str(sourceKey)
+
+        if (!sourceKey) {
+            if (this.cfg.requireSource && !lenient) {
+                return {
+                    allowed: false,
+                    status: 403,
+                    message: 'No source system was supplied. Send your registered source key in the X-GDPR-Source header.',
+                    source: null,
+                }
+            }
+            return { allowed: true, source: null }
+        }
+
+        var gr = new GlideRecord(this.SOURCE_TABLE)
+        gr.addQuery('source_key', sourceKey)
+        gr.setLimit(1)
+        gr.query()
+
+        if (!gr.next()) {
+            if (this.cfg.requireSource && !lenient) {
+                return {
+                    allowed: false,
+                    status: 403,
+                    message: 'Source system "' + sourceKey + '" is not registered.',
+                    source: null,
+                }
+            }
+            return { allowed: true, source: null }
+        }
+
+        if (gr.getValue('active') !== '1' && !lenient) {
+            return {
+                allowed: false,
+                status: 403,
+                message: 'Source system "' + sourceKey + '" is registered but not active.',
+                source: null,
+            }
+        }
+
+        var source = {
+            sysId: gr.getUniqueValue(),
+            key: sourceKey,
+            name: gr.getValue('name'),
+            autoVerify: gr.getValue('auto_verify_identity') === '1',
+            defaultRequestType: gr.getValue('default_request_type') || '',
+            defaultGroup: gr.getValue('default_assignment_group') || '',
+            allowedTypes: this._csv(gr.getValue('allowed_request_types')),
+        }
+
+        if (gr.getValue('require_secret') === '1' && !lenient) {
+            var expected = '' + (gr.shared_secret.getDecryptedValue() || '')
+            if (!expected) {
+                return {
+                    allowed: false,
+                    status: 403,
+                    message: 'Source system "' + sourceKey + '" requires a shared secret but none is configured on the instance.',
+                    source: null,
+                }
+            }
+            if (('' + (secret || '')) !== expected) {
+                return {
+                    allowed: false,
+                    status: 401,
+                    message: 'The shared secret supplied for source system "' + sourceKey + '" is not correct.',
+                    source: null,
+                }
+            }
+        }
+
+        return { allowed: true, source: source }
+    },
+
+    _touchSource: function (source) {
+        if (!source || !source.sysId) {
+            return
+        }
+        var gr = new GlideRecord(this.SOURCE_TABLE)
+        if (!gr.get(source.sysId)) {
+            return
+        }
+        gr.setValue('requests_received', this._int(gr.getValue('requests_received'), 0) + 1)
+        gr.setValue('last_received_on', new GlideDateTime().getValue())
+        gr.update()
+    },
+
+    /* ================================================================= *
+     * Response shaping
+     * ================================================================= */
+
+    _aggregate: function (results, correlationId, single) {
+        var statuses = {}
+        var anySuccess = false
+        var anyFailure = false
+
+        for (var i = 0; i < results.length; i++) {
+            var status = results[i].status
+            statuses[status] = true
+            if (status >= 200 && status < 300) {
+                anySuccess = true
+            } else {
+                anyFailure = true
+            }
+        }
+
+        var keys = Object.keys(statuses)
+        var httpStatus
+        if (keys.length === 1) {
+            httpStatus = parseInt(keys[0], 10)
+        } else if (anySuccess && anyFailure) {
+            httpStatus = 207
+        } else {
+            httpStatus = 422
+        }
+
+        if (single) {
+            var only = results[0]
+            var body = {
+                correlation_id: correlationId,
+                outcome: only.outcome,
+            }
+            if (only.external_reference) {
+                body.external_reference = only.external_reference
+            }
+            if (only.request_number) {
+                body.request_number = only.request_number
+                body.request_id = only.request_id
+            }
+            if (only.intake_id) {
+                body.intake_id = only.intake_id
+            }
+            if (only.message) {
+                body.message = only.message
+            }
+            if (only.errors && only.errors.length) {
+                body.errors = only.errors
+            }
+            if (only.warnings && only.warnings.length) {
+                body.warnings = only.warnings
+            }
+            return { status: only.status, body: body }
+        }
+
+        var created = 0
+        var duplicates = 0
+        var rejected = 0
+        for (var r = 0; r < results.length; r++) {
+            if (results[r].outcome === 'created') {
+                created++
+            } else if (results[r].outcome === 'duplicate') {
+                duplicates++
+            } else if (results[r].status >= 300) {
+                rejected++
+            }
+        }
+
+        return {
+            status: httpStatus,
+            body: {
+                correlation_id: correlationId,
+                submitted: results.length,
+                created: created,
+                duplicates: duplicates,
+                rejected: rejected,
+                results: results,
+            },
+        }
+    },
+
+    _fault: function (status, code, message, correlationId) {
+        return {
+            status: status,
+            body: {
+                correlation_id: correlationId || '',
+                outcome: 'error',
+                error: code,
+                message: message,
+            },
+        }
+    },
+
+    /* ================================================================= *
+     * Helpers
+     * ================================================================= */
+
+    /**
+     * Flattens a payload into the { key: { value, display } } shape the field-map
+     * transforms expect. Nested objects are exposed with dot notation, so a mapping
+     * row can target `data_subject.email` directly.
+     */
+    _flatten: function (item, prefix, out, depth) {
+        out = out || {}
+        depth = depth || 0
+        prefix = prefix || ''
+        if (depth > 4 || !item || typeof item !== 'object') {
+            return out
+        }
+
+        for (var key in item) {
+            if (!Object.prototype.hasOwnProperty.call(item, key)) {
+                continue
+            }
+            var value = item[key]
+            var path = prefix ? prefix + '.' + key : key
+
+            if (value === null || value === undefined) {
+                continue
+            }
+            if (Array.isArray(value)) {
+                var parts = []
+                for (var a = 0; a < value.length; a++) {
+                    parts.push(value[a] && typeof value[a] === 'object' ? this._stringify(value[a]) : '' + value[a])
+                }
+                out[path] = { value: parts.join(', '), display: parts.join(', ') }
+                continue
+            }
+            if (typeof value === 'object') {
+                this._flatten(value, path, out, depth + 1)
+                continue
+            }
+            var text = typeof value === 'boolean' ? (value ? 'true' : 'false') : '' + value
+            out[path] = { value: text, display: text }
+        }
+        return out
+    },
+
+    /** Payload keys that no active mapping row claims. */
+    _unknownKeys: function (pairs) {
+        var mapped = {}
+        for (var i = 0; i < this.mapRows.length; i++) {
+            if (this.mapRows[i].sourceType === 'payload') {
+                mapped[this.mapRows[i].sourceName] = true
+            }
+        }
+        for (var r = 0; r < this.RESERVED_KEYS.length; r++) {
+            mapped[this.RESERVED_KEYS[r]] = true
+        }
+
+        var unknown = []
+        for (var key in pairs) {
+            if (!mapped[key] && pairs[key].value) {
+                unknown.push(key)
+            }
+        }
+        unknown.sort()
+        return unknown
+    },
+
+    /** The documented payload key that feeds a target field, for error messages. */
+    _payloadKeyFor: function (targetField) {
+        for (var i = 0; i < this.mapRows.length; i++) {
+            if (this.mapRows[i].targetField === targetField && this.mapRows[i].sourceType === 'payload') {
+                return this.mapRows[i].sourceName
+            }
+        }
+        return targetField
+    },
+
+    /** What the caller actually supplied for a target field, if anything. */
+    _suppliedFor: function (pairs, targetField) {
+        for (var i = 0; i < this.mapRows.length; i++) {
+            var row = this.mapRows[i]
+            if (row.targetField !== targetField || row.sourceType !== 'payload') {
+                continue
+            }
+            var pair = pairs[row.sourceName]
+            if (pair && pair.value) {
+                return pair.value
+            }
+        }
+        return ''
+    },
+
+    _choiceValues: function (field) {
+        var values = []
+        var gr = new GlideRecord('sys_choice')
+        gr.addQuery('name', 'IN', this.REQUEST_TABLE + ',task')
+        gr.addQuery('element', field)
+        gr.addQuery('inactive', false)
+        gr.orderBy('sequence')
+        gr.query()
+        while (gr.next()) {
+            values.push({ value: gr.getValue('value'), label: gr.getValue('label') })
+        }
+        return values
+    },
+
+    _asItems: function (parsed) {
+        if (Array.isArray(parsed)) {
+            return parsed
+        }
+        if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.requests)) {
+                return parsed.requests
+            }
+            return [parsed]
+        }
+        return null
+    },
+
+    _csv: function (text) {
+        var out = []
+        if (!text) {
+            return out
+        }
+        var parts = ('' + text).split(',')
+        for (var i = 0; i < parts.length; i++) {
+            var trimmed = parts[i].trim()
+            if (trimmed) {
+                out.push(trimmed)
+            }
+        }
+        return out
+    },
+
+    _lines: function (text) {
+        return text ? ('' + text).split('\n') : []
+    },
+
+    _stamp: function (message) {
+        return new GlideDateTime().getValue() + '  ' + message
+    },
+
+    _str: function (value) {
+        return value === null || value === undefined ? '' : ('' + value).trim()
+    },
+
+    _stringify: function (value) {
+        try {
+            return JSON.stringify(value)
+        } catch (e) {
+            return ''
+        }
+    },
+
+    _parseJson: function (text) {
+        if (!text) {
+            return null
+        }
+        try {
+            return JSON.parse('' + text)
+        } catch (e) {
+            return null
+        }
+    },
+
+    _prop: function (suffix, fallback) {
+        var value = gs.getProperty(this.PROP_PREFIX + suffix, fallback)
+        return value === null || value === undefined ? fallback : ('' + value).trim()
+    },
+
+    _int: function (value, fallback) {
+        var n = parseInt(value, 10)
+        return isNaN(n) ? fallback : n
+    },
+
+    type: 'GdprIntakeService',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:03</sys_created_on>
+        <sys_id>d9b4dc5635a6435e8c172f30dd954c5e</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>GdprIntakeService</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_script_include_d9b4dc5635a6435e8c172f30dd954c5e</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:03</sys_updated_on>
+    </sys_script_include>
+</record_update>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ui_action_role">
+    <sys_ui_action_role action="INSERT_OR_UPDATE">
+        <sys_class_name>sys_ui_action_role</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:06</sys_created_on>
+        <sys_id>52637b71ee36494e87bb9f161f81cac2</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Drain queued submissions.x_2224913_gdpr_r_0.privacy_manager</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_ui_action display_value="Drain queued submissions">afcd50b79dcc4936bc3e20f13a2c3cae</sys_ui_action>
+        <sys_update_name>sys_ui_action_role_52637b71ee36494e87bb9f161f81cac2</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:06</sys_updated_on>
+        <sys_user_role display_value="x_2224913_gdpr_r_0.privacy_manager" name="x_2224913_gdpr_r_0.privacy_manager">9dc21207f1d24655b29eb80500b9fcf3</sys_user_role>
+    </sys_ui_action_role>
+</record_update>

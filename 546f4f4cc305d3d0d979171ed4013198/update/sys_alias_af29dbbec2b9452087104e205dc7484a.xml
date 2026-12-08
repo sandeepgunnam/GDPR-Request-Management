@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_alias">
+    <sys_alias action="INSERT_OR_UPDATE">
+        <configuration_template/>
+        <connection_type>http_connection</connection_type>
+        <description>Source ServiceNow instance for the GDPR import. Set the Connection URL to the base instance URL (for example https://source.service-now.com) and attach a Basic Auth credential for a user with read access to sc_req_item, sc_task, sc_item_option_mtom and sys_journal_field.</description>
+        <id>x_2224913_gdpr_r_0.GDPR_Source_Instance</id>
+        <is_internal>false</is_internal>
+        <multiple_connections>false</multiple_connections>
+        <name>GDPR Source Instance</name>
+        <parent/>
+        <retry_policy display_value="Default HTTP Retry Policy">ef751ff07301330025d71afe2ff6a7f9</retry_policy>
+        <sys_class_name>sys_alias</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 20:47:19</sys_created_on>
+        <sys_id>af29dbbec2b9452087104e205dc7484a</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_2224913_gdpr_r_0.GDPR_Source_Instance</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_alias_af29dbbec2b9452087104e205dc7484a</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-04 20:47:19</sys_updated_on>
+        <type>connection</type>
+    </sys_alias>
+    <sys_translated_text action="delete_multiple" query="documentkey=af29dbbec2b9452087104e205dc7484a"/>
+</record_update>

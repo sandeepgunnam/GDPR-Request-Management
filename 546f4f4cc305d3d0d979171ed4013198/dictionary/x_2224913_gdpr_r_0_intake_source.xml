@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element audit="true" db_object_id="00d491ddb50c481fa8518272f5900f65" label="GDPR Intake Source" name="x_2224913_gdpr_r_0_intake_source" type="collection">
+        <element hint="The identifier the partner sends in the source_system payload field or the X-GDPR-Source header." label="Source key" mandatory="true" max_length="60" name="source_key" type="string" unique="true"/>
+        <element label="Last received" name="last_received_on" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Partner contact email" name="contact_email" type="email"/>
+        <element label="Notes" max_length="4000" name="notes" type="multi_two_lines"/>
+        <element hint="When true, requests from this partner are created with Identity verified already set." label="Trust partner identity verification" name="auto_verify_identity" type="boolean"/>
+        <element hint="Applied when the payload omits a request type. Leave empty to reject such payloads." label="Default request type" max_length="40" name="default_request_type" type="string"/>
+        <element label="Shared secret" name="shared_secret" type="password2"/>
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element display="true" label="Partner name" mandatory="true" max_length="100" name="name" type="string"/>
+        <element label="Default assignment group" name="default_assignment_group" reference="sys_user_group" type="reference"/>
+        <element hint="Comma separated list of GDPR request type values this partner may submit. Leave empty to allow all." label="Allowed request types" max_length="255" name="allowed_request_types" type="string"/>
+        <element default="0" label="Requests received" name="requests_received" read_only="true" read_only_option="instance_configured" type="integer"/>
+        <element hint="When true, the caller must also send the shared secret in the X-GDPR-Secret header." label="Require shared secret" name="require_secret" type="boolean"/>
+        <index name="index">
+            <element name="default_assignment_group"/>
+        </index>
+    </element>
+</database>

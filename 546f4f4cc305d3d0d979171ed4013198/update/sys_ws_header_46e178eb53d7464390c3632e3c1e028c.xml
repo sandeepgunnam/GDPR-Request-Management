@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_header">
+    <sys_ws_header action="INSERT_OR_UPDATE">
+        <example_value>partner_portal</example_value>
+        <name>X-GDPR-Source</name>
+        <required>false</required>
+        <short_description>Scopes the lookup to your own submissions, so an external reference cannot colli</short_description>
+        <sys_class_name>sys_ws_header</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:13</sys_created_on>
+        <sys_id>46e178eb53d7464390c3632e3c1e028c</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>X-GDPR-Source</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_ws_header_46e178eb53d7464390c3632e3c1e028c</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:13</sys_updated_on>
+        <web_service_definition display_value="GDPR Intake API">994439fcd73c4c1a9d3d3cc00de08c6b</web_service_definition>
+    </sys_ws_header>
+</record_update>

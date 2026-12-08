@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_definition">
+    <sys_ws_definition action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <base_uri>/api/x_2224913_gdpr_r_0/gdpr_intake</base_uri>
+        <consumes>application/json</consumes>
+        <consumes_customized>true</consumes_customized>
+        <default_version>v1</default_version>
+        <doc_link/>
+        <enforce_acl>20d9ddcd22904d3287b639a239656cf8</enforce_acl>
+        <is_versioned>true</is_versioned>
+        <name>GDPR Intake API</name>
+        <namespace>x_2224913_gdpr_r_0</namespace>
+        <produces>application/json</produces>
+        <produces_customized>true</produces_customized>
+        <service_id>gdpr_intake</service_id>
+        <short_description>Creates GDPR Requests from third party systems. Submissions are idempotent on so</short_description>
+        <sys_class_name>sys_ws_definition</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:13</sys_created_on>
+        <sys_id>994439fcd73c4c1a9d3d3cc00de08c6b</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>GDPR Intake API</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_ws_definition_994439fcd73c4c1a9d3d3cc00de08c6b</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:13</sys_updated_on>
+    </sys_ws_definition>
+</record_update>

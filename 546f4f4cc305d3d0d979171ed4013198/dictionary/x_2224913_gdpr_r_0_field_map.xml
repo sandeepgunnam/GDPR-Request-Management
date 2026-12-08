@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element attributes="enforce_dot_walk_cross_scope_access=true" audit="true" db_object_id="709a3394ada346d6ac1db0ef220c0490" label="GDPR Import Field Map" name="x_2224913_gdpr_r_0_field_map" type="collection">
+        <element label="Notes" max_length="1000" name="notes" type="multi_two_lines"/>
+        <element choice="3" default="variable" label="Source value type" mandatory="true" name="source_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Key in the third party JSON payload" sequence="3" value="payload"/>
+                <element inactive_on_update="false" label="Catalog variable on the Requested Item" sequence="1" value="variable"/>
+                <element inactive_on_update="false" label="Column on the source record" sequence="2" value="field"/>
+            </choice>
+        </element>
+        <element default="100" label="Order" name="order" type="integer"/>
+        <element label="Value map (JSON)" max_length="4000" name="value_map" type="multi_two_lines"/>
+        <element default="true" label="Active" name="active" type="boolean"/>
+        <element choice="3" default="none" label="Transform" name="transform" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Boolean (true/false, yes/no, 1/0)" sequence="4" value="boolean"/>
+                <element inactive_on_update="false" label="Look up a local assignment group" sequence="8" value="group_lookup"/>
+                <element inactive_on_update="false" label="Look up a local user" sequence="9" value="user_lookup"/>
+                <element inactive_on_update="false" label="Use the display value" sequence="2" value="display"/>
+                <element inactive_on_update="false" label="Match to a choice on the target field" sequence="3" value="choice_match"/>
+                <element inactive_on_update="false" label="Append to additional comments" sequence="10" value="append_comments"/>
+                <element inactive_on_update="false" label="Integer" sequence="7" value="integer"/>
+                <element inactive_on_update="false" label="Date" sequence="5" value="date"/>
+                <element inactive_on_update="false" label="None (copy the stored value)" sequence="1" value="none"/>
+                <element inactive_on_update="false" label="Date/Time" sequence="6" value="datetime"/>
+            </choice>
+        </element>
+        <element label="Default value when source is empty" max_length="255" name="default_value" type="string"/>
+        <element choice="3" default="request" label="Record type" mandatory="true" name="record_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="GDPR Task (triage catalog task)" sequence="2" value="task"/>
+                <element inactive_on_update="false" label="GDPR Request (intake RITM)" sequence="1" value="request"/>
+                <element inactive_on_update="false" label="GDPR Request (third party API payload)" sequence="3" value="api"/>
+            </choice>
+        </element>
+        <element label="Target field" mandatory="true" max_length="100" name="target_field" type="string"/>
+        <element display="true" label="Source variable or column" mandatory="true" max_length="100" name="source_name" type="string"/>
+    </element>
+</database>

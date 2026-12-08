@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sysauto_script">
+    <sysauto_script action="INSERT_OR_UPDATE">
+        <active>false</active>
+        <advanced>false</advanced>
+        <business_calendar/>
+        <condition/>
+        <conditional>false</conditional>
+        <entered_run_end/>
+        <entered_run_start/>
+        <entered_time/>
+        <max_drift/>
+        <name>GDPR intake drain (queued and retryable submissions)</name>
+        <offset/>
+        <offset_type>0</offset_type>
+        <repeat_every/>
+        <run_as/>
+        <run_as_tz/>
+        <run_dayofmonth>1</run_dayofmonth>
+        <run_dayofweek>1</run_dayofweek>
+        <run_daysofweek/>
+        <run_end/>
+        <run_month/>
+        <run_period>1970-01-01 00:05:00</run_period>
+        <run_start/>
+        <run_time>1970-01-01 00:00:00</run_time>
+        <run_type>periodically</run_type>
+        <run_weekinmonth/>
+        <script><![CDATA[/**
+ * Drains GDPR Intake Request records that are waiting to become GDPR Requests:
+ * everything left Queued by asynchronous mode, plus Failed records still under the
+ * retry cap. Rejected records are deliberately left alone - a validation failure is
+ * the partner's to fix, or a privacy manager's to correct through the field mapping
+ * and then Reprocess.
+ */
+;(function () {
+    var service = new x_2224913_gdpr_r_0.GdprIntakeService({ apiVersion: 'v1' })
+    var counts = service.drain()
+    gs.info(
+        '[GDPR intake] drain job: considered ' +
+            counts.considered +
+            ', created ' +
+            counts.created +
+            ', rejected ' +
+            counts.rejected +
+            ', failed ' +
+            counts.failed +
+            '.'
+    )
+})()
+]]></script>
+        <sys_class_name>sysauto_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:14</sys_created_on>
+        <sys_id>7708fabd5c3c448ea9c41eb776fe5aa7</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>GDPR intake drain (queued and retryable submissions)</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sysauto_script_7708fabd5c3c448ea9c41eb776fe5aa7</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:14</sys_updated_on>
+        <time_zone/>
+        <upgrade_safe>false</upgrade_safe>
+    </sysauto_script>
+</record_update>

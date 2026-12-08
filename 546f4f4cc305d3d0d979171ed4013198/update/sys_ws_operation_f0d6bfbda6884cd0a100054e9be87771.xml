@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_operation">
+    <sys_ws_operation action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <consumes>application/json</consumes>
+        <consumes_customized>false</consumes_customized>
+        <default_operation_uri>/api/x_2224913_gdpr_r_0/gdpr_intake/requests/{identifier}</default_operation_uri>
+        <enforce_acl>20d9ddcd22904d3287b639a239656cf8</enforce_acl>
+        <http_method>GET</http_method>
+        <name>Get GDPR request status</name>
+        <operation_script><![CDATA[/**
+ * GET /api/x_2224913_gdpr_r_0/gdpr_intake/v1/requests/{identifier}
+ *
+ * Status lookup by GDPR number (GDPR0001234) or by the partner's own external
+ * reference. Returns lifecycle data only - never the requestor's personal data - so
+ * the endpoint cannot be used to read personal data back out of the application.
+ *
+ * When the caller sends X-GDPR-Source, the lookup is scoped to that partner's own
+ * submissions, so one partner cannot probe another's references.
+ */
+;(function process(/*RESTAPIRequest*/ request, /*RESTAPIResponse*/ response) {
+    try {
+        var headers = request.headers || {}
+        var sourceKey = '' + (headers['X-GDPR-Source'] || headers['x-gdpr-source'] || '')
+        var identifier = request.pathParams ? request.pathParams.identifier : ''
+
+        var service = new x_2224913_gdpr_r_0.GdprIntakeService({ apiVersion: 'v1' })
+        var result = service.getStatus(identifier, sourceKey)
+
+        response.setStatus(result.status)
+        response.setBody(result.body)
+    } catch (e) {
+        gs.error('[GDPR intake] Unhandled error in GET /v1/requests/{identifier}: ' + e)
+        response.setStatus(500)
+        response.setBody({
+            outcome: 'error',
+            error: 'internal_error',
+            message: 'The status could not be retrieved.',
+        })
+    }
+})(request, response)
+]]></operation_script>
+        <operation_uri>/api/x_2224913_gdpr_r_0/v1/gdpr_intake/requests/{identifier}</operation_uri>
+        <produces>application/json</produces>
+        <produces_customized>false</produces_customized>
+        <relative_path>/requests/{identifier}</relative_path>
+        <request_example/>
+        <requires_acl_authorization>true</requires_acl_authorization>
+        <requires_authentication>true</requires_authentication>
+        <requires_snc_internal_role>true</requires_snc_internal_role>
+        <short_description>Returns the lifecycle status of a submitted request by GDPR number or by your ex</short_description>
+        <support_trailing_slash>false</support_trailing_slash>
+        <sys_class_name>sys_ws_operation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:13</sys_created_on>
+        <sys_id>f0d6bfbda6884cd0a100054e9be87771</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Get GDPR request status</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_ws_operation_f0d6bfbda6884cd0a100054e9be87771</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:13</sys_updated_on>
+        <web_service_definition display_value="GDPR Intake API">994439fcd73c4c1a9d3d3cc00de08c6b</web_service_definition>
+        <web_service_version display_value="v1">e4f59d3758c648e2a52a7effacba7e1c</web_service_version>
+    </sys_ws_operation>
+</record_update>
