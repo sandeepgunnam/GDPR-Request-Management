@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?><database>
     <element attributes="enforce_dot_walk_cross_scope_access=true" audit="true" db_object_id="6bf0d0e8141f44d3a250053f70656ebf" extends="task" label="GDPR Request" name="x_2224913_gdpr_r_0_request" type="collection">
+        <element label="Source request number" max_length="40" name="source_request_number" read_only="true" read_only_option="instance_configured" type="string"/>
         <element label="Triaged" name="triaged" read_only="true" read_only_option="instance_configured" type="boolean"/>
+        <element label="Source sys ID" max_length="32" name="source_sys_id" read_only="true" read_only_option="instance_configured" type="string"/>
         <element default="email" label="Preferred contact method" name="preferred_contact" type="choice">
             <choice>
                 <element inactive_on_update="false" label="Email" sequence="1" value="email"/>
@@ -14,7 +16,9 @@
         <element label="Requestor email" mandatory="true" name="requestor_email" type="email"/>
         <element default="catalog" label="Intake source" name="source" type="choice">
             <choice>
+                <element inactive_on_update="false" label="Imported from source instance" sequence="6" value="import"/>
                 <element inactive_on_update="false" label="Phone" sequence="3" value="phone"/>
+                <element inactive_on_update="false" label="Third party API" sequence="7" value="api"/>
                 <element inactive_on_update="false" label="Portal" sequence="4" value="portal"/>
                 <element inactive_on_update="false" label="Postal mail" sequence="5" value="postal"/>
                 <element inactive_on_update="false" label="Service catalog" sequence="1" value="catalog"/>
@@ -33,8 +37,12 @@
                 <element inactive_on_update="false" label="Current employee" sequence="2" value="employee"/>
             </choice>
         </element>
+        <element label="Source number" max_length="40" name="source_number" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Imported on" name="imported_on" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Source instance" max_length="255" name="source_instance" read_only="true" read_only_option="instance_configured" type="string"/>
         <element label="Identity verified" name="identity_verified" type="boolean"/>
         <element label="Triage comments" max_length="4000" name="triage_comments" type="multi_two_lines"/>
+        <element label="Source table" max_length="80" name="source_table" read_only="true" read_only_option="instance_configured" type="string"/>
         <element label="Additional comments" max_length="4000" name="additional_comments" type="multi_two_lines"/>
         <element label="Requestor name" mandatory="true" max_length="120" name="requestor_name" type="string"/>
         <element choice="3" label="Type of GDPR request" mandatory="true" name="request_type" type="choice">

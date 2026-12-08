@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_ui_action">
+    <sys_ui_action action="INSERT_OR_UPDATE">
+        <action_name>gdpr_intake_validate</action_name>
+        <active>true</active>
+        <client>false</client>
+        <client_script_v2/>
+        <comments/>
+        <condition>current.payload != ""</condition>
+        <form_action>true</form_action>
+        <form_button>true</form_button>
+        <form_button_icon/>
+        <form_button_v2>false</form_button_v2>
+        <form_context_menu>false</form_context_menu>
+        <form_link>false</form_link>
+        <form_menu_button_v2>false</form_menu_button_v2>
+        <form_style/>
+        <format_for_configurable_workspace>false</format_for_configurable_workspace>
+        <hint>Check this payload against the current field mapping without creating a GDPR Request.</hint>
+        <isolate_script>false</isolate_script>
+        <list_action>false</list_action>
+        <list_banner_button>false</list_banner_button>
+        <list_button>false</list_button>
+        <list_button_icon/>
+        <list_choice>false</list_choice>
+        <list_context_menu>false</list_context_menu>
+        <list_link>false</list_link>
+        <list_save_with_form_button>false</list_save_with_form_button>
+        <list_style/>
+        <messages/>
+        <name>Validate only</name>
+        <onclick/>
+        <order>200</order>
+        <script><![CDATA[var service = new x_2224913_gdpr_r_0.GdprIntakeService({ apiVersion: 'v1' });
+var result = service.validateOnly(current.getUniqueValue());
+
+if (result.valid) {
+    gs.addInfoMessage('This payload is valid and would create a GDPR Request.');
+} else {
+    gs.addErrorMessage('This payload would be rejected:');
+    for (var i = 0; i < result.errors.length && i < 10; i++) {
+        gs.addErrorMessage(result.errors[i]);
+    }
+}
+for (var w = 0; w < result.warnings.length && w < 5; w++) {
+    gs.addInfoMessage('Warning: ' + result.warnings[w]);
+}
+action.setRedirectURL(current);]]></script>
+        <show_form_icon_only>false</show_form_icon_only>
+        <show_insert>false</show_insert>
+        <show_list_icon_only>false</show_list_icon_only>
+        <show_multiple_update>false</show_multiple_update>
+        <show_query>false</show_query>
+        <show_update>true</show_update>
+        <sys_class_name>sys_ui_action</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:06</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>18a959ea94204f7fb897fc65aa715bee</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Validate only</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_ui_action_18a959ea94204f7fb897fc65aa715bee</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:06</sys_updated_on>
+        <table>x_2224913_gdpr_r_0_intake</table>
+        <ui11_compatible>false</ui11_compatible>
+        <ui16_compatible>false</ui16_compatible>
+    </sys_ui_action>
+</record_update>

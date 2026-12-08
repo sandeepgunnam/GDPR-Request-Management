@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element attributes="enforce_dot_walk_cross_scope_access=true" db_object_id="5640213eac7d48b09a595aaa78f19458" label="GDPR Import Run" name="x_2224913_gdpr_r_0_import_run" type="collection">
+        <element default="0" label="Requests read" name="requests_read" type="integer"/>
+        <element default="0" label="Tasks created" name="tasks_created" type="integer"/>
+        <element default="0" label="Journal entries copied" name="journals_copied" type="integer"/>
+        <element default="0" label="Tasks updated" name="tasks_updated" type="integer"/>
+        <element default="0" label="Requests updated" name="requests_updated" type="integer"/>
+        <element label="Started" name="started_on" type="glide_date_time"/>
+        <element label="Finished" name="finished_on" type="glide_date_time"/>
+        <element label="Log" max_length="32000" name="log" type="multi_two_lines"/>
+        <element default="0" label="Triage requests read" name="triage_read" type="integer"/>
+        <element display="true" label="Run" max_length="100" name="name" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element choice="3" default="manual" label="Triggered by" name="trigger_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Scheduled job" sequence="2" value="scheduled"/>
+                <element inactive_on_update="false" label="Manual" sequence="1" value="manual"/>
+                <element inactive_on_update="false" label="Test / dry run" sequence="3" value="test"/>
+            </choice>
+        </element>
+        <element default="0" label="Errors" name="error_count" type="integer"/>
+        <element default="0" label="Skipped" name="skipped" type="integer"/>
+        <element default="0" label="Requests created" name="requests_created" type="integer"/>
+        <element choice="3" default="running" label="State" name="state" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Completed" sequence="2" value="success"/>
+                <element inactive_on_update="false" label="Failed" sequence="4" value="failed"/>
+                <element inactive_on_update="false" label="Completed with errors" sequence="3" value="partial"/>
+                <element inactive_on_update="false" label="Running" sequence="1" value="running"/>
+            </choice>
+        </element>
+        <element label="Source instance" max_length="255" name="source_instance" type="string"/>
+    </element>
+</database>

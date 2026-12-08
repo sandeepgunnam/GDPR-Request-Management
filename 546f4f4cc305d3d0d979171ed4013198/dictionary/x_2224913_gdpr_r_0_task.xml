@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><database>
     <element attributes="enforce_dot_walk_cross_scope_access=true" audit="true" db_object_id="b0b5e606199748cb8385516587171984" extends="task" label="GDPR Task" name="x_2224913_gdpr_r_0_task" type="collection">
+        <element label="Source table" max_length="80" name="source_table" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Journals synced through" name="journals_synced_on" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
         <element label="Triage comments" max_length="4000" name="triage_comments" type="multi_two_lines"/>
         <element default="locate_data" label="Task type" name="task_type" type="choice">
             <choice>
@@ -14,6 +16,11 @@
                 <element inactive_on_update="false" label="Other" sequence="9" value="other"/>
             </choice>
         </element>
+        <element label="Source number" max_length="40" name="source_number" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Source instance" max_length="255" name="source_instance" read_only="true" read_only_option="instance_configured" type="string"/>
+        <element label="Source sys ID" max_length="32" name="source_sys_id" read_only="true" read_only_option="instance_configured" type="string"/>
         <element label="GDPR Request" mandatory="true" name="gdpr_request" reference="x_2224913_gdpr_r_0_request" reference_cascade_rule="none" type="reference"/>
+        <element label="Imported on" name="imported_on" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Source triage request number" max_length="40" name="source_triage_number" read_only="true" read_only_option="instance_configured" type="string"/>
     </element>
 </database>

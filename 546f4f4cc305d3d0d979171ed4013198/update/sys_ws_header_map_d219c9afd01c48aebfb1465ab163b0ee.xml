@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_header_map">
+    <sys_ws_header_map action="INSERT_OR_UPDATE">
+        <sys_class_name>sys_ws_header_map</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:13</sys_created_on>
+        <sys_id>d219c9afd01c48aebfb1465ab163b0ee</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>46e178eb53d7464390c3632e3c1e028c</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_ws_header_map_d219c9afd01c48aebfb1465ab163b0ee</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:13</sys_updated_on>
+        <web_service_header display_value="X-GDPR-Source">46e178eb53d7464390c3632e3c1e028c</web_service_header>
+        <web_service_operation display_value="Get GDPR request status">f0d6bfbda6884cd0a100054e9be87771</web_service_operation>
+    </sys_ws_header_map>
+</record_update>

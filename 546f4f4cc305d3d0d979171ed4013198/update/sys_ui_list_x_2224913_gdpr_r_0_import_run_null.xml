@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_list parent="" relationship="" sys_domain="global" table="x_2224913_gdpr_r_0_import_run" version="2" view="">
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>name</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>0</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>15174f3560c946278d6b8ede11873397</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>state</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>1</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>c392ab75f41f40b1a3ebc5c0e3e9de05</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>trigger_type</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>2</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>c0c3a5a6a1514cf9b79db4309d366ec8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>started_on</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>3</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>6944204b1ea04d27bc0b1ce09f52168c</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>finished_on</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>4</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>8f9b0fcfcc1a4e2da88b4810e77a27dd</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>requests_created</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>5</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>b7724c0fbd67435c84edf537d3d4c0c6</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>requests_updated</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>6</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>a972eb6706d845819459f82c5bc0f707</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>tasks_created</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>7</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>d895fd799bee4b759126606870069704</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>journals_copied</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>8</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>f896bb52aab2484ea38c201fe8be2428</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list_element action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element>error_count</element>
+            <list_id display_value="x_2224913_gdpr_r_0_import_run" element="NULL" name="x_2224913_gdpr_r_0_import_run" parent="NULL" relationship="NULL" sys_domain="global" view="Default view">209ea3db13dc46b08e3f67e348e33649</list_id>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <position>9</position>
+            <sum>false</sum>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_id>ba88e5a19b6643a08991caf9b30f1e12</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+        </sys_ui_list_element>
+        <sys_ui_list action="INSERT_OR_UPDATE">
+            <average_value>false</average_value>
+            <element/>
+            <max_value>false</max_value>
+            <min_value>false</min_value>
+            <name>x_2224913_gdpr_r_0_import_run</name>
+            <parent/>
+            <position/>
+            <relationship/>
+            <sum>false</sum>
+            <sys_class_name>sys_ui_list</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:52</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>209ea3db13dc46b08e3f67e348e33649</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2224913_gdpr_r_0_import_run</sys_name>
+            <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+            <sys_update_name>sys_ui_list_x_2224913_gdpr_r_0_import_run_null</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:52</sys_updated_on>
+            <sys_user/>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_list>
+    </sys_ui_list>
+</record_update>

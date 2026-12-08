@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_operation">
+    <sys_ws_operation action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <consumes>application/json</consumes>
+        <consumes_customized>false</consumes_customized>
+        <default_operation_uri>/api/x_2224913_gdpr_r_0/gdpr_intake/requests</default_operation_uri>
+        <enforce_acl>20d9ddcd22904d3287b639a239656cf8</enforce_acl>
+        <http_method>POST</http_method>
+        <name>Submit GDPR requests</name>
+        <operation_script><![CDATA[/**
+ * POST /api/x_2224913_gdpr_r_0/gdpr_intake/v1/requests
+ *
+ * Accepts a single GDPR request object, an array of them, or { requests: [...] }.
+ * All validation, staging, mapping and creation lives in GdprIntakeService; this
+ * handler only translates between HTTP and that service.
+ */
+;(function process(/*RESTAPIRequest*/ request, /*RESTAPIResponse*/ response) {
+    var correlationId = ''
+    try {
+        var headers = request.headers || {}
+        var sourceKey = headers['X-GDPR-Source'] || headers['x-gdpr-source'] || ''
+        var secret = headers['X-GDPR-Secret'] || headers['x-gdpr-secret'] || ''
+        correlationId =
+            '' + (headers['X-Correlation-ID'] || headers['x-correlation-id'] || gs.generateGUID())
+
+        var service = new x_2224913_gdpr_r_0.GdprIntakeService({
+            apiVersion: 'v1',
+            remoteUser: gs.getUserName(),
+        })
+
+        var result = service.submit(request.body ? request.body.dataString : '', {
+            sourceKey: sourceKey,
+            secret: secret,
+            correlationId: correlationId,
+        })
+
+        response.setStatus(result.status)
+        response.setHeader('X-Correlation-ID', correlationId)
+        response.setBody(result.body)
+    } catch (e) {
+        // Never leak a stack trace to a third party; the detail goes to the system log.
+        gs.error('[GDPR intake] Unhandled error in POST /v1/requests (' + correlationId + '): ' + e)
+        response.setStatus(500)
+        response.setBody({
+            correlation_id: correlationId,
+            outcome: 'error',
+            error: 'internal_error',
+            message: 'The request could not be processed. Quote the correlation ID when reporting this.',
+        })
+    }
+})(request, response)
+]]></operation_script>
+        <operation_uri>/api/x_2224913_gdpr_r_0/v1/gdpr_intake/requests</operation_uri>
+        <produces>application/json</produces>
+        <produces_customized>false</produces_customized>
+        <relative_path>/requests</relative_path>
+        <request_example>{
+  "source_system": "partner_portal",
+  "external_reference": "PP-2026-000149",
+  "requestor_name": "Jane Doe",
+  "requestor_email": "jane.doe@example.com",
+  "request_type": "erasure",
+  "subject_relationship": "customer",
+  "residency_country": "Germany",
+  "preferred_contact": "email",
+  "additional_comments": "Please remove all marketing data.",
+  "received_at": "2026-12-01 09:15:00"
+}</request_example>
+        <requires_acl_authorization>true</requires_acl_authorization>
+        <requires_authentication>true</requires_authentication>
+        <requires_snc_internal_role>true</requires_snc_internal_role>
+        <short_description>Creates one or more GDPR Requests. Accepts a single object, an array, or { "requ</short_description>
+        <support_trailing_slash>false</support_trailing_slash>
+        <sys_class_name>sys_ws_operation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-07 22:14:13</sys_created_on>
+        <sys_id>f921c990a9e94ecf967319962448b0b8</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Submit GDPR requests</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_ws_operation_f921c990a9e94ecf967319962448b0b8</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-07 22:14:13</sys_updated_on>
+        <web_service_definition display_value="GDPR Intake API">994439fcd73c4c1a9d3d3cc00de08c6b</web_service_definition>
+        <web_service_version display_value="v1">e4f59d3758c648e2a52a7effacba7e1c</web_service_version>
+    </sys_ws_operation>
+</record_update>

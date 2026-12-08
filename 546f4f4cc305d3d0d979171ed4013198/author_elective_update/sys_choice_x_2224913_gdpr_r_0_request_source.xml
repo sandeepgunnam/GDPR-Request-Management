@@ -26,12 +26,12 @@
             <sequence>1</sequence>
             <synonyms/>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_created_on>2026-12-07 22:26:45</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+            <sys_updated_on>2026-12-07 22:26:45</sys_updated_on>
             <value>catalog</value>
         </sys_choice>
         <sys_choice action="INSERT_OR_UPDATE">
@@ -45,12 +45,12 @@
             <sequence>2</sequence>
             <synonyms/>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_created_on>2026-12-07 22:26:45</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+            <sys_updated_on>2026-12-07 22:26:45</sys_updated_on>
             <value>email</value>
         </sys_choice>
         <sys_choice action="INSERT_OR_UPDATE">
@@ -64,12 +64,12 @@
             <sequence>3</sequence>
             <synonyms/>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-12-04 17:41:47</sys_created_on>
+            <sys_created_on>2026-12-07 22:26:45</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-12-04 17:41:47</sys_updated_on>
+            <sys_updated_on>2026-12-07 22:26:45</sys_updated_on>
             <value>phone</value>
         </sys_choice>
         <sys_choice action="INSERT_OR_UPDATE">
@@ -83,12 +83,12 @@
             <sequence>4</sequence>
             <synonyms/>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_created_on>2026-12-07 22:26:45</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <sys_updated_on>2026-12-07 22:26:45</sys_updated_on>
             <value>portal</value>
         </sys_choice>
         <sys_choice action="INSERT_OR_UPDATE">
@@ -102,13 +102,51 @@
             <sequence>5</sequence>
             <synonyms/>
             <sys_created_by>admin</sys_created_by>
-            <sys_created_on>2026-12-04 17:41:48</sys_created_on>
+            <sys_created_on>2026-12-07 22:26:45</sys_created_on>
             <sys_domain>global</sys_domain>
             <sys_domain_path>/</sys_domain_path>
             <sys_mod_count>0</sys_mod_count>
             <sys_updated_by>admin</sys_updated_by>
-            <sys_updated_on>2026-12-04 17:41:48</sys_updated_on>
+            <sys_updated_on>2026-12-07 22:26:45</sys_updated_on>
             <value>postal</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>source</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Imported from source instance</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>6</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:45</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:45</sys_updated_on>
+            <value>import</value>
+        </sys_choice>
+        <sys_choice action="INSERT_OR_UPDATE">
+            <dependent_value/>
+            <element>source</element>
+            <hint/>
+            <inactive>false</inactive>
+            <label>Third party API</label>
+            <language>en</language>
+            <name>x_2224913_gdpr_r_0_request</name>
+            <sequence>7</sequence>
+            <synonyms/>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-07 22:26:45</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-07 22:26:45</sys_updated_on>
+            <value>api</value>
         </sys_choice>
     </sys_choice>
 </record_update>

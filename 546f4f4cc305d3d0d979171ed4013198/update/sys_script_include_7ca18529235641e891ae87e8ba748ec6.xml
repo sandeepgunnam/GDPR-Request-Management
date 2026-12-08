@@ -1,0 +1,1031 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>package_private</access>
+        <active>true</active>
+        <api_name>x_2224913_gdpr_r_0.GdprImportEngine</api_name>
+        <caller_access/>
+        <client_callable>false</client_callable>
+        <description>Mapping-driven, idempotent Table API importer for GDPR Requests, GDPR Tasks and Catalog Task work notes.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>GdprImportEngine</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[var GdprImportEngine = Class.create()
+
+/**
+ * Pulls GDPR requests from another ServiceNow instance over the Table API and
+ * lands them in this application's GDPR Request and GDPR Task tables.
+ *
+ * Source model on the originating instance:
+ *   - a GDPR intake catalog item  -> sc_req_item + its catalog variables
+ *   - a GDPR triage catalog item  -> sc_req_item + one sc_task per assignment group
+ *
+ * Target model here:
+ *   - intake Requested Item       -> x_2224913_gdpr_r_0_request
+ *   - triage Catalog Task         -> x_2224913_gdpr_r_0_task (linked to the parent request)
+ *   - Catalog Task work notes and
+ *     additional comments         -> the matching GDPR Task journal fields
+ *
+ * Field assignment is entirely driven by the GDPR Import Field Map table, so the
+ * source variable names can be corrected without touching this code. Every run is
+ * idempotent: records are keyed on the source sys_id, journals on their timestamp.
+ */
+GdprImportEngine.prototype = {
+    REQUEST_TABLE: 'x_2224913_gdpr_r_0_request',
+    TASK_TABLE: 'x_2224913_gdpr_r_0_task',
+    MAP_TABLE: 'x_2224913_gdpr_r_0_field_map',
+    RUN_TABLE: 'x_2224913_gdpr_r_0_import_run',
+    PROP_PREFIX: 'x_2224913_gdpr_r_0.import.',
+    MAX_LOG: 31000,
+
+    /**
+     * @param {Object} [options]
+     * @param {Object} [options.transport] Object exposing get(table, params) and returning a
+     *        parsed Table API body ({ result: [...] }). Supply a stub to dry run without HTTP.
+     * @param {string} [options.triggerType] manual | scheduled | test
+     * @param {boolean} [options.skipTriage] Skip the triage pass.
+     * @param {boolean} [options.skipRequests] Skip the intake pass.
+     */
+    initialize: function (options) {
+        options = options || {}
+        this.transport = options.transport || null
+        this.triggerType = options.triggerType || 'manual'
+        this.skipTriage = !!options.skipTriage
+        this.skipRequests = !!options.skipRequests
+
+        this.logLines = []
+        this.errors = []
+        this.baseUrl = ''
+        this.user = ''
+        this.password = ''
+        this.runId = ''
+        this._groupCache = {}
+        this._userCache = {}
+        this._choiceCache = {}
+
+        this.counts = {
+            requests_read: 0,
+            requests_created: 0,
+            requests_updated: 0,
+            triage_read: 0,
+            tasks_created: 0,
+            tasks_updated: 0,
+            journals_copied: 0,
+            skipped: 0,
+        }
+
+        this.cfg = {
+            aliasRef: this._prop('connection_alias', ''),
+            intakeItem: this._prop('intake_item', ''),
+            triageItem: this._prop('triage_item', ''),
+            parentVariable: this._prop('triage_parent_variable', ''),
+            commentsVariable: this._prop('triage_comments_variable', ''),
+            pageSize: this._int(this._prop('page_size', '100'), 100),
+            lookbackDays: this._int(this._prop('lookback_days', '0'), 0),
+            maxRecords: this._int(this._prop('max_records', '5000'), 5000),
+            importJournals: this._prop('import_journals', 'true') === 'true',
+        }
+        if (this.cfg.pageSize < 1 || this.cfg.pageSize > 1000) {
+            this.cfg.pageSize = 100
+        }
+    },
+
+    /* ============================================================== *
+     * Entry point
+     * ============================================================== */
+
+    /**
+     * Runs the full import and returns a summary object.
+     */
+    run: function () {
+        this._startRun()
+        try {
+            if (!this.transport) {
+                this._connect()
+            } else {
+                this.baseUrl = this.baseUrl || 'stub://source'
+                this._log('Using an injected transport; no HTTP call is made.')
+            }
+
+            this.requestMap = this._loadMap('request')
+            this.taskMap = this._loadMap('task')
+            this._log(
+                'Loaded ' + this.requestMap.length + ' request mapping(s) and ' + this.taskMap.length + ' task mapping(s).'
+            )
+
+            if (!this.skipRequests) {
+                this._importRequests()
+            }
+            if (!this.skipTriage) {
+                this._importTriage()
+            }
+        } catch (e) {
+            this._error('Run aborted: ' + (e && e.message ? e.message : e))
+        }
+        return this._finishRun()
+    },
+
+    /* ============================================================== *
+     * Pass 1 - intake Requested Items -> GDPR Request
+     * ============================================================== */
+
+    _importRequests: function () {
+        if (!this.cfg.intakeItem) {
+            this._error('Property import.intake_item is empty, so no intake requests were pulled.')
+            return
+        }
+        var rows = this._fetchRitms(this.cfg.intakeItem)
+        this.counts.requests_read = rows.length
+        this._log('Read ' + rows.length + ' intake Requested Item(s) for catalog item "' + this.cfg.intakeItem + '".')
+
+        for (var i = 0; i < rows.length; i++) {
+            try {
+                this._upsertRequest(rows[i])
+            } catch (e) {
+                this._error(
+                    'Failed on intake item ' + this._raw(rows[i], 'number') + ': ' + (e && e.message ? e.message : e)
+                )
+            }
+        }
+    },
+
+    _upsertRequest: function (rec) {
+        var sourceId = this._raw(rec, 'sys_id')
+        if (!sourceId) {
+            this.counts.skipped++
+            this._log('Skipped an intake row with no sys_id.')
+            return ''
+        }
+
+        var vars = this._fetchVariables(sourceId)
+        var gr = new GlideRecord(this.REQUEST_TABLE)
+        gr.addQuery('source_sys_id', sourceId)
+        gr.setLimit(1)
+        gr.query()
+
+        var isNew = !gr.next()
+        if (isNew) {
+            gr.initialize()
+        }
+
+        this._applyMap(gr, this.requestMap, vars, rec, this.REQUEST_TABLE)
+
+        gr.setValue('source', 'import')
+        gr.setValue('source_instance', this.baseUrl)
+        gr.setValue('source_table', 'sc_req_item')
+        gr.setValue('source_sys_id', sourceId)
+        gr.setValue('source_number', this._raw(rec, 'number'))
+        gr.setValue('source_request_number', this._display(rec, 'request'))
+        gr.setValue('imported_on', new GlideDateTime().getValue())
+
+        this._fillRequestFallbacks(gr, rec, vars)
+
+        var id = isNew ? gr.insert() : gr.update()
+        if (!id) {
+            this.counts.skipped++
+            this._error('Could not save GDPR Request for source ' + this._raw(rec, 'number') + '.')
+            return ''
+        }
+        if (isNew) {
+            this.counts.requests_created++
+        } else {
+            this.counts.requests_updated++
+        }
+        return '' + id
+    },
+
+    /**
+     * Keeps mandatory GDPR Request fields populated even when the mapping table does
+     * not cover them yet, so an unconfigured first run still produces usable records.
+     */
+    _fillRequestFallbacks: function (gr, rec, vars) {
+        if (!gr.getValue('request_type')) {
+            gr.setValue('request_type', 'access')
+        }
+        if (!gr.getValue('requestor_name')) {
+            gr.setValue('requestor_name', this._display(rec, 'requested_for') || this._raw(rec, 'number') || 'Unknown')
+        }
+        if (!gr.getValue('requestor_email')) {
+            gr.setValue('requestor_email', this._guessEmail(rec, vars))
+        }
+        if (!gr.getValue('short_description')) {
+            gr.setValue(
+                'short_description',
+                'Imported GDPR request ' + (this._raw(rec, 'number') || this._raw(rec, 'sys_id'))
+            )
+        }
+    },
+
+    _guessEmail: function (rec, vars) {
+        for (var name in vars) {
+            if (/mail/i.test(name) && vars[name].value && vars[name].value.indexOf('@') > -1) {
+                return vars[name].value
+            }
+        }
+        var userId = this._raw(rec, 'requested_for')
+        if (userId) {
+            var user = new GlideRecord('sys_user')
+            if (user.get(userId) || user.get('user_name', userId)) {
+                return user.getValue('email') || ''
+            }
+        }
+        return ''
+    },
+
+    /* ============================================================== *
+     * Pass 2 - triage Requested Items -> GDPR Task (+ journals)
+     * ============================================================== */
+
+    _importTriage: function () {
+        if (!this.cfg.triageItem) {
+            this._error('Property import.triage_item is empty, so no triage requests were pulled.')
+            return
+        }
+        var rows = this._fetchRitms(this.cfg.triageItem)
+        this.counts.triage_read = rows.length
+        this._log('Read ' + rows.length + ' triage Requested Item(s) for catalog item "' + this.cfg.triageItem + '".')
+
+        for (var i = 0; i < rows.length; i++) {
+            try {
+                this._importTriageRitm(rows[i])
+            } catch (e) {
+                this._error(
+                    'Failed on triage item ' + this._raw(rows[i], 'number') + ': ' + (e && e.message ? e.message : e)
+                )
+            }
+        }
+    },
+
+    _importTriageRitm: function (triage) {
+        var triageId = this._raw(triage, 'sys_id')
+        var triageNumber = this._raw(triage, 'number')
+        var vars = this._fetchVariables(triageId)
+
+        var parentId = this._resolveParentRequest(triage, vars)
+        if (!parentId) {
+            this.counts.skipped++
+            this._log(
+                'Skipped triage ' +
+                    triageNumber +
+                    ': no matching GDPR Request was found. Check the import.triage_parent_variable property.'
+            )
+            return
+        }
+
+        var comments = ''
+        if (this.cfg.commentsVariable && vars[this.cfg.commentsVariable]) {
+            comments = vars[this.cfg.commentsVariable].value || vars[this.cfg.commentsVariable].display || ''
+        }
+
+        var tasks = this._fetchAll('sc_task', 'request_item=' + triageId + '^ORDERBYsys_created_on')
+        if (!tasks.length) {
+            this._log('Triage ' + triageNumber + ' has no Catalog Tasks on the source instance.')
+        }
+
+        var taskIdMap = {}
+        var createdHere = 0
+        for (var i = 0; i < tasks.length; i++) {
+            var result = this._upsertTask(tasks[i], parentId, triage, comments)
+            if (result.localId) {
+                taskIdMap[this._raw(tasks[i], 'sys_id')] = result.localId
+                if (result.isNew) {
+                    createdHere++
+                }
+            }
+        }
+
+        if (this.cfg.importJournals) {
+            this._copyJournals(taskIdMap)
+        }
+
+        this._stampParent(parentId, comments, triageNumber, taskIdMap)
+        this._log(
+            'Triage ' +
+                triageNumber +
+                ': linked ' +
+                Object.keys(taskIdMap).length +
+                ' GDPR Task(s) (' +
+                createdHere +
+                ' new) to the parent request.'
+        )
+    },
+
+    /**
+     * Finds the local GDPR Request that a triage Requested Item belongs to.
+     * Tries the configured parent variable first (sys_id or RITM number), then falls
+     * back to any RITM number mentioned in the triage short description or description.
+     */
+    _resolveParentRequest: function (triage, vars) {
+        var candidates = []
+
+        if (this.cfg.parentVariable && vars[this.cfg.parentVariable]) {
+            candidates.push(vars[this.cfg.parentVariable].value)
+            candidates.push(vars[this.cfg.parentVariable].display)
+        } else {
+            for (var name in vars) {
+                if (/ritm|request|gdpr/i.test(name)) {
+                    candidates.push(vars[name].value)
+                    candidates.push(vars[name].display)
+                }
+            }
+        }
+
+        var text = (this._raw(triage, 'short_description') || '') + ' ' + (this._raw(triage, 'description') || '')
+        var found = text.match(/RITM\d+/gi)
+        if (found) {
+            for (var f = 0; f < found.length; f++) {
+                candidates.push(found[f])
+            }
+        }
+
+        for (var i = 0; i < candidates.length; i++) {
+            var candidate = candidates[i] ? ('' + candidates[i]).trim() : ''
+            if (!candidate) {
+                continue
+            }
+            var field = /^[0-9a-f]{32}$/i.test(candidate) ? 'source_sys_id' : 'source_number'
+            var gr = new GlideRecord(this.REQUEST_TABLE)
+            gr.addQuery(field, candidate)
+            gr.setLimit(1)
+            gr.query()
+            if (gr.next()) {
+                return gr.getUniqueValue()
+            }
+        }
+        return ''
+    },
+
+    _upsertTask: function (srcTask, parentId, triage, comments) {
+        var sourceId = this._raw(srcTask, 'sys_id')
+        if (!sourceId) {
+            this.counts.skipped++
+            return { localId: '', isNew: false }
+        }
+
+        var gr = new GlideRecord(this.TASK_TABLE)
+        gr.addQuery('source_sys_id', sourceId)
+        gr.setLimit(1)
+        gr.query()
+
+        var isNew = !gr.next()
+        if (isNew) {
+            gr.initialize()
+        }
+
+        this._applyMap(gr, this.taskMap, {}, srcTask, this.TASK_TABLE)
+
+        gr.setValue('gdpr_request', parentId)
+        gr.setValue('parent', parentId)
+        gr.setValue('source_instance', this.baseUrl)
+        gr.setValue('source_table', 'sc_task')
+        gr.setValue('source_sys_id', sourceId)
+        gr.setValue('source_number', this._raw(srcTask, 'number'))
+        gr.setValue('source_triage_number', this._raw(triage, 'number'))
+        gr.setValue('imported_on', new GlideDateTime().getValue())
+        if (comments) {
+            gr.setValue('triage_comments', comments)
+        }
+
+        if (!gr.getValue('task_type')) {
+            gr.setValue('task_type', this._taskTypeFor(parentId))
+        }
+        if (!gr.getValue('short_description')) {
+            var groupName = this._display(srcTask, 'assignment_group')
+            gr.setValue(
+                'short_description',
+                'Imported triage task ' + (this._raw(srcTask, 'number') || sourceId) + (groupName ? ' - ' + groupName : '')
+            )
+        }
+
+        var id = isNew ? gr.insert() : gr.update()
+        if (!id) {
+            this.counts.skipped++
+            this._error('Could not save GDPR Task for source ' + this._raw(srcTask, 'number') + '.')
+            return { localId: '', isNew: false }
+        }
+        if (isNew) {
+            this.counts.tasks_created++
+        } else {
+            this.counts.tasks_updated++
+        }
+        return { localId: '' + id, isNew: isNew }
+    },
+
+    /**
+     * Copies work notes and additional comments from the source Catalog Tasks onto the
+     * matching GDPR Tasks. Each source entry becomes its own journal entry here, with
+     * the original author and timestamp preserved in the entry text. Entries already
+     * copied are skipped using the Journals synced through watermark on the GDPR Task.
+     */
+    _copyJournals: function (taskIdMap) {
+        var sourceIds = Object.keys(taskIdMap)
+        if (!sourceIds.length) {
+            return
+        }
+
+        var byTask = {}
+        var chunk = 40
+        for (var start = 0; start < sourceIds.length; start += chunk) {
+            var slice = sourceIds.slice(start, start + chunk)
+            var query =
+                'name=sc_task^element_idIN' +
+                slice.join(',') +
+                '^elementINwork_notes,comments^ORDERBYsys_created_on'
+            var rows = this._fetchAll('sys_journal_field', query, 'element,element_id,value,sys_created_by,sys_created_on')
+            for (var i = 0; i < rows.length; i++) {
+                var owner = this._raw(rows[i], 'element_id')
+                if (!byTask[owner]) {
+                    byTask[owner] = []
+                }
+                byTask[owner].push(rows[i])
+            }
+        }
+
+        for (var sourceId in byTask) {
+            var localId = taskIdMap[sourceId]
+            if (!localId) {
+                continue
+            }
+            var gr = new GlideRecord(this.TASK_TABLE)
+            if (!gr.get(localId)) {
+                continue
+            }
+
+            var watermark = gr.getValue('journals_synced_on') || ''
+            var newest = watermark
+            var entries = byTask[sourceId]
+
+            for (var e = 0; e < entries.length; e++) {
+                var created = this._raw(entries[e], 'sys_created_on')
+                var body = this._raw(entries[e], 'value')
+                if (!body) {
+                    continue
+                }
+                if (watermark && created && created <= watermark) {
+                    continue
+                }
+
+                var author = this._display(entries[e], 'sys_created_by') || this._raw(entries[e], 'sys_created_by') || 'unknown'
+                var element = this._raw(entries[e], 'element')
+                var text =
+                    '[Imported from ' +
+                    (gr.getValue('source_number') || 'source task') +
+                    ' - ' +
+                    author +
+                    ' on ' +
+                    created +
+                    ']\n' +
+                    body
+
+                if (element === 'work_notes') {
+                    gr.work_notes = text
+                } else {
+                    gr.comments = text
+                }
+                if (gr.update()) {
+                    this.counts.journals_copied++
+                    if (!newest || (created && created > newest)) {
+                        newest = created
+                    }
+                }
+            }
+
+            if (newest && newest !== watermark) {
+                gr.setValue('journals_synced_on', newest)
+                gr.update()
+            }
+        }
+    },
+
+    _stampParent: function (parentId, comments, triageNumber, taskIdMap) {
+        var linked = Object.keys(taskIdMap).length
+        if (!linked) {
+            return
+        }
+        var gr = new GlideRecord(this.REQUEST_TABLE)
+        if (!gr.get(parentId)) {
+            return
+        }
+
+        var total = new GlideAggregate(this.TASK_TABLE)
+        total.addQuery('gdpr_request', parentId)
+        total.addAggregate('COUNT')
+        total.query()
+        var count = total.next() ? this._int(total.getAggregate('COUNT'), linked) : linked
+
+        gr.setValue('triaged', true)
+        gr.setValue('tasks_created', count)
+        if (comments && !gr.getValue('triage_comments')) {
+            gr.setValue('triage_comments', comments)
+        }
+        if (gr.getValue('state') === '1') {
+            gr.setValue('state', '2')
+        }
+        gr.work_notes =
+            'Imported triage ' + triageNumber + ' from ' + this.baseUrl + '. ' + linked + ' GDPR Task(s) are linked.'
+        gr.update()
+    },
+
+    _taskTypeFor: function (parentId) {
+        var map = {
+            access: 'locate_data',
+            rectification: 'rectify_data',
+            erasure: 'erase_data',
+            restriction: 'restrict_processing',
+            portability: 'extract_data',
+            objection: 'legal_review',
+            automated_decision: 'legal_review',
+        }
+        var gr = new GlideRecord(this.REQUEST_TABLE)
+        if (gr.get(parentId)) {
+            return map[gr.getValue('request_type')] || 'locate_data'
+        }
+        return 'locate_data'
+    },
+
+    /* ============================================================== *
+     * Mapping table
+     * ============================================================== */
+
+    _loadMap: function (recordType) {
+        var rows = []
+        var gr = new GlideRecord(this.MAP_TABLE)
+        gr.addQuery('record_type', recordType)
+        gr.addQuery('active', true)
+        gr.orderBy('order')
+        gr.query()
+        while (gr.next()) {
+            rows.push({
+                sourceType: gr.getValue('source_type') || 'variable',
+                sourceName: gr.getValue('source_name') || '',
+                targetField: gr.getValue('target_field') || '',
+                transform: gr.getValue('transform') || 'none',
+                valueMap: this._parseJson(gr.getValue('value_map')),
+                defaultValue: gr.getValue('default_value') || '',
+            })
+        }
+        return rows
+    },
+
+    _applyMap: function (gr, rows, vars, rec, table) {
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i]
+            if (!row.sourceName || !row.targetField) {
+                continue
+            }
+            if (!gr.isValidField(row.targetField)) {
+                this._error('Mapping skipped: ' + table + ' has no field "' + row.targetField + '".')
+                continue
+            }
+
+            var pair = row.sourceType === 'field' ? this._pair(rec, row.sourceName) : vars[row.sourceName] || null
+            var resolved = this._transform(row, pair, table)
+            if (resolved === null || resolved === '') {
+                continue
+            }
+
+            if (row.transform === 'append_comments') {
+                var existing = gr.getValue(row.targetField) || ''
+                var addition = row.sourceName + ': ' + resolved
+                gr.setValue(row.targetField, existing ? existing + '\n' + addition : addition)
+            } else {
+                gr.setValue(row.targetField, resolved)
+            }
+        }
+    },
+
+    _transform: function (row, pair, table) {
+        var raw = pair ? pair.value : ''
+        var display = pair ? pair.display : ''
+        if (!raw && !display) {
+            return row.defaultValue || ''
+        }
+
+        switch (row.transform) {
+            case 'display':
+                return display || raw
+            case 'boolean':
+                return /^(true|yes|y|1|on)$/i.test(raw || display) ? 'true' : 'false'
+            case 'integer':
+                var n = parseInt(raw || display, 10)
+                return isNaN(n) ? row.defaultValue || '' : '' + n
+            case 'date':
+                return this._toDateString(raw || display, true)
+            case 'datetime':
+                return this._toDateString(raw || display, false)
+            case 'group_lookup':
+                return this._lookupGroup(raw, display) || row.defaultValue || ''
+            case 'user_lookup':
+                return this._lookupUser(raw, display) || row.defaultValue || ''
+            case 'choice_match':
+                return this._matchChoice(table, row.targetField, raw, display, row.valueMap) || row.defaultValue || ''
+            case 'append_comments':
+                return display || raw
+            default:
+                if (row.valueMap) {
+                    if (row.valueMap[raw] !== undefined) {
+                        return '' + row.valueMap[raw]
+                    }
+                    if (row.valueMap[display] !== undefined) {
+                        return '' + row.valueMap[display]
+                    }
+                }
+                return raw || display
+        }
+    },
+
+    _matchChoice: function (table, field, raw, display, valueMap) {
+        if (valueMap) {
+            if (valueMap[raw] !== undefined) {
+                return '' + valueMap[raw]
+            }
+            if (valueMap[display] !== undefined) {
+                return '' + valueMap[display]
+            }
+        }
+
+        var key = table + '.' + field
+        if (!this._choiceCache[key]) {
+            var choices = []
+            var ch = new GlideRecord('sys_choice')
+            ch.addQuery('name', 'IN', table + ',task')
+            ch.addQuery('element', field)
+            ch.addQuery('inactive', false)
+            ch.query()
+            while (ch.next()) {
+                choices.push({ value: ch.getValue('value') || '', label: ch.getValue('label') || '' })
+            }
+            this._choiceCache[key] = choices
+        }
+
+        var wanted = [raw, display]
+        var list = this._choiceCache[key]
+        for (var w = 0; w < wanted.length; w++) {
+            var target = wanted[w] ? ('' + wanted[w]).toLowerCase().trim() : ''
+            if (!target) {
+                continue
+            }
+            for (var c = 0; c < list.length; c++) {
+                if (list[c].value.toLowerCase() === target || list[c].label.toLowerCase() === target) {
+                    return list[c].value
+                }
+            }
+        }
+        return ''
+    },
+
+    _lookupGroup: function (raw, display) {
+        var keys = [raw, display]
+        for (var i = 0; i < keys.length; i++) {
+            var key = keys[i] ? ('' + keys[i]).trim() : ''
+            if (!key) {
+                continue
+            }
+            if (this._groupCache[key] !== undefined) {
+                if (this._groupCache[key]) {
+                    return this._groupCache[key]
+                }
+                continue
+            }
+            var gr = new GlideRecord('sys_user_group')
+            var hit = /^[0-9a-f]{32}$/i.test(key) ? gr.get(key) : gr.get('name', key)
+            this._groupCache[key] = hit ? gr.getUniqueValue() : ''
+            if (hit) {
+                return gr.getUniqueValue()
+            }
+        }
+        return ''
+    },
+
+    _lookupUser: function (raw, display) {
+        var keys = [raw, display]
+        for (var i = 0; i < keys.length; i++) {
+            var key = keys[i] ? ('' + keys[i]).trim() : ''
+            if (!key) {
+                continue
+            }
+            if (this._userCache[key] !== undefined) {
+                if (this._userCache[key]) {
+                    return this._userCache[key]
+                }
+                continue
+            }
+            var gr = new GlideRecord('sys_user')
+            var hit = false
+            if (/^[0-9a-f]{32}$/i.test(key)) {
+                hit = gr.get(key)
+            }
+            if (!hit) {
+                gr = new GlideRecord('sys_user')
+                gr.addQuery('user_name', key).addOrCondition('email', key).addOrCondition('name', key)
+                gr.setLimit(1)
+                gr.query()
+                hit = gr.next()
+            }
+            this._userCache[key] = hit ? gr.getUniqueValue() : ''
+            if (hit) {
+                return gr.getUniqueValue()
+            }
+        }
+        return ''
+    },
+
+    /* ============================================================== *
+     * Source reads
+     * ============================================================== */
+
+    _fetchRitms: function (itemName) {
+        var query = 'cat_item.name=' + itemName
+        if (this.cfg.lookbackDays > 0) {
+            var since = new GlideDateTime()
+            since.addDaysUTC(-this.cfg.lookbackDays)
+            query += '^sys_updated_on>=' + since.getValue()
+        }
+        query += '^ORDERBYsys_created_on'
+        return this._fetchAll('sc_req_item', query)
+    },
+
+    /**
+     * Reads the catalog variables of one Requested Item and returns them keyed by
+     * variable name, as { value, display } pairs.
+     */
+    _fetchVariables: function (ritmId) {
+        var out = {}
+        var rows = this._fetchAll(
+            'sc_item_option_mtom',
+            'request_item=' + ritmId,
+            'sc_item_option.item_option_new.name,sc_item_option.item_option_new.question_text,sc_item_option.value'
+        )
+        var unnamed = 0
+        for (var i = 0; i < rows.length; i++) {
+            var namePair = this._pair(rows[i], 'sc_item_option.item_option_new.name')
+            var name = namePair ? namePair.value || namePair.display : ''
+            if (!name) {
+                unnamed++
+                continue
+            }
+            var valuePair = this._pair(rows[i], 'sc_item_option.value') || { value: '', display: '' }
+            out[name] = valuePair
+        }
+        if (unnamed) {
+            this._log('Requested Item ' + ritmId + ': ' + unnamed + ' variable row(s) had no resolvable name.')
+        }
+        return out
+    },
+
+    /**
+     * Pages through a Table API query and returns every row.
+     */
+    _fetchAll: function (table, query, fields) {
+        var all = []
+        var offset = 0
+        var guard = 0
+
+        while (guard++ < 500) {
+            var params = {
+                sysparm_query: query,
+                sysparm_limit: this.cfg.pageSize,
+                sysparm_offset: offset,
+                sysparm_display_value: 'all',
+                sysparm_exclude_reference_link: 'true',
+                sysparm_suppress_pagination_header: 'true',
+            }
+            if (fields) {
+                params.sysparm_fields = fields
+            }
+
+            var body = this._get(table, params)
+            var page = body && body.result ? body.result : []
+            for (var i = 0; i < page.length; i++) {
+                all.push(page[i])
+            }
+            if (page.length < this.cfg.pageSize) {
+                break
+            }
+            offset += this.cfg.pageSize
+            if (all.length >= this.cfg.maxRecords) {
+                this._log('Reached the import.max_records cap of ' + this.cfg.maxRecords + ' on ' + table + '.')
+                break
+            }
+        }
+        return all
+    },
+
+    _get: function (table, params) {
+        if (this.transport) {
+            return this.transport.get(table, params)
+        }
+
+        var query = []
+        for (var key in params) {
+            query.push(key + '=' + encodeURIComponent('' + params[key]))
+        }
+        var endpoint = this.baseUrl + '/api/now/table/' + table + '?' + query.join('&')
+
+        var request = new sn_ws.RESTMessageV2()
+        request.setHttpMethod('get')
+        request.setEndpoint(endpoint)
+        request.setRequestHeader('Accept', 'application/json')
+        request.setBasicAuth(this.user, this.password)
+        request.setHttpTimeout(60000)
+
+        var response = request.execute()
+        var status = parseInt(response.getStatusCode(), 10)
+        var raw = response.getBody()
+
+        if (status < 200 || status > 299) {
+            throw new Error('Table API returned HTTP ' + status + ' for ' + table + ': ' + (raw || '').substr(0, 500))
+        }
+        var parsed = this._parseJson(raw)
+        if (!parsed) {
+            throw new Error('Could not parse the Table API response for ' + table + '.')
+        }
+        return parsed
+    },
+
+    _connect: function () {
+        if (!this.cfg.aliasRef) {
+            throw new Error('Property import.connection_alias is empty.')
+        }
+        var aliasId = this._resolveAlias(this.cfg.aliasRef)
+        if (!aliasId) {
+            throw new Error('No Connection & Credential alias matches "' + this.cfg.aliasRef + '".')
+        }
+
+        var info = new sn_cc.ConnectionInfoProvider().getConnectionInfo(aliasId)
+        if (!info) {
+            throw new Error(
+                'The alias "' + this.cfg.aliasRef + '" has no active connection. Add an HTTP connection and a Basic Auth credential to it.'
+            )
+        }
+
+        this.baseUrl = ('' + info.getConnectionUrl()).replace(/\/+$/, '')
+        this.user = '' + (info.getCredentialAttribute('user_name') || '')
+        this.password = '' + (info.getCredentialAttribute('password') || '')
+
+        if (!this.baseUrl) {
+            throw new Error('The connection on alias "' + this.cfg.aliasRef + '" has no Connection URL.')
+        }
+        if (!this.user) {
+            throw new Error('The alias "' + this.cfg.aliasRef + '" has no Basic Auth credential attached.')
+        }
+        this._log('Connected to ' + this.baseUrl + ' as ' + this.user + '.')
+    },
+
+    _resolveAlias: function (ref) {
+        if (/^[0-9a-f]{32}$/i.test(ref)) {
+            return ref
+        }
+        var gr = new GlideRecord('sys_alias')
+        gr.addQuery('name', ref)
+        gr.setLimit(1)
+        gr.query()
+        return gr.next() ? gr.getUniqueValue() : ''
+    },
+
+    /* ============================================================== *
+     * Run logging
+     * ============================================================== */
+
+    _startRun: function () {
+        var gr = new GlideRecord(this.RUN_TABLE)
+        gr.initialize()
+        gr.setValue('name', 'GDPR import ' + new GlideDateTime().getDisplayValue())
+        gr.setValue('state', 'running')
+        gr.setValue('trigger_type', this.triggerType)
+        gr.setValue('started_on', new GlideDateTime().getValue())
+        this.runId = '' + (gr.insert() || '')
+        this._log('Import run started (trigger: ' + this.triggerType + ').')
+    },
+
+    _finishRun: function () {
+        var state = this.errors.length ? (this._hasAnyWork() ? 'partial' : 'failed') : 'success'
+        var summary = {
+            run: this.runId,
+            state: state,
+            counts: this.counts,
+            errors: this.errors,
+        }
+
+        if (this.runId) {
+            var gr = new GlideRecord(this.RUN_TABLE)
+            if (gr.get(this.runId)) {
+                for (var field in this.counts) {
+                    gr.setValue(field, this.counts[field])
+                }
+                gr.setValue('error_count', this.errors.length)
+                gr.setValue('state', state)
+                gr.setValue('source_instance', this.baseUrl)
+                gr.setValue('finished_on', new GlideDateTime().getValue())
+                gr.setValue('log', this.logLines.join('\n').substr(0, this.MAX_LOG))
+                gr.update()
+            }
+        }
+        gs.info('[GDPR import] finished: ' + JSON.stringify(summary))
+        return summary
+    },
+
+    _hasAnyWork: function () {
+        return (
+            this.counts.requests_created +
+                this.counts.requests_updated +
+                this.counts.tasks_created +
+                this.counts.tasks_updated >
+            0
+        )
+    },
+
+    _log: function (message) {
+        this.logLines.push(new GlideDateTime().getValue() + '  ' + message)
+        gs.info('[GDPR import] ' + message)
+    },
+
+    _error: function (message) {
+        this.errors.push(message)
+        this.logLines.push(new GlideDateTime().getValue() + '  ERROR  ' + message)
+        gs.error('[GDPR import] ' + message)
+    },
+
+    /* ============================================================== *
+     * Small helpers
+     * ============================================================== */
+
+    /**
+     * Normalises a Table API field (which is an object when sysparm_display_value=all)
+     * into a { value, display } pair.
+     */
+    _pair: function (rec, name) {
+        if (!rec) {
+            return null
+        }
+        var field = rec[name]
+        if (field === null || field === undefined) {
+            return null
+        }
+        if (typeof field === 'object') {
+            return {
+                value: field.value === null || field.value === undefined ? '' : '' + field.value,
+                display: field.display_value === null || field.display_value === undefined ? '' : '' + field.display_value,
+            }
+        }
+        return { value: '' + field, display: '' + field }
+    },
+
+    _raw: function (rec, name) {
+        var pair = this._pair(rec, name)
+        return pair ? pair.value || pair.display : ''
+    },
+
+    _display: function (rec, name) {
+        var pair = this._pair(rec, name)
+        return pair ? pair.display || pair.value : ''
+    },
+
+    _toDateString: function (value, dateOnly) {
+        if (!value) {
+            return ''
+        }
+        var text = ('' + value).trim()
+        if (dateOnly) {
+            return text.length >= 10 ? text.substr(0, 10) : text
+        }
+        return text
+    },
+
+    _parseJson: function (text) {
+        if (!text) {
+            return null
+        }
+        try {
+            return JSON.parse('' + text)
+        } catch (e) {
+            return null
+        }
+    },
+
+    _prop: function (suffix, fallback) {
+        var value = gs.getProperty(this.PROP_PREFIX + suffix, fallback)
+        return value === null || value === undefined ? fallback : ('' + value).trim()
+    },
+
+    _int: function (value, fallback) {
+        var n = parseInt(value, 10)
+        return isNaN(n) ? fallback : n
+    },
+
+    type: 'GdprImportEngine',
+}
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-04 20:47:25</sys_created_on>
+        <sys_id>7ca18529235641e891ae87e8ba748ec6</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>GdprImportEngine</sys_name>
+        <sys_package display_value="GDPR Request Management" source="x_2224913_gdpr_r_0">546f4f4cc305d3d0d979171ed4013198</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="GDPR Request Management">546f4f4cc305d3d0d979171ed4013198</sys_scope>
+        <sys_update_name>sys_script_include_7ca18529235641e891ae87e8ba748ec6</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-04 20:47:25</sys_updated_on>
+    </sys_script_include>
+</record_update>
